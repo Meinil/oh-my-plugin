@@ -1,0 +1,23 @@
+{
+  "name": "Lime主题",
+  "icon": "https://meinil.github.io/lime-docs/logo.png",
+  "version": "1.0.0",
+  "kind": "theme",
+  "entries": [
+    {
+      "name": "Lime Default",
+      "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/themes/lime-default.theme.json",
+      "hash": "6efc4a97b8c0f3d63be8c6f602f1daa48e8657b4aeaef171bffa69bafdb75fbe"
+    },
+    {
+      "name": "Black and Pink",
+      "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/themes/black-and-pink.theme.json",
+      "hash": "5147d2d829534d0bd30c50a56bbf07f7d84ae0d47fcc750f3041067c0466fa91"
+    },
+    {
+      "name": "Deep Purple",
+      "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/themes/deep-purple.theme.json",
+      "hash": "ab9f488716f217ca7f149c2a237d0b3cb85f376d885f1650c16707787d2a3657"
+    }
+  ]
+}

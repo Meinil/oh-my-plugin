@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "deep-purple",
+  "name": "Deep Purple",
+  "light": {
+    "background": "#f8f7ff",
+    "foreground": "#1e1633",
+    "card": "#ffffff",
+    "cardForeground": "#1e1633",
+    "primary": "#6d28d9",
+    "primaryForeground": "#ffffff",
+    "secondary": "#ede9fe",
+    "secondaryForeground": "#2e1065",
+    "mutedForeground": "#6b5b95",
+    "border": "#ddd6fe",
+    "ring": "#7c3aed"
+  },
+  "dark": {
+    "background": "#120e1f",
+    "foreground": "#f5f3ff",
+    "card": "#1b1530",
+    "cardForeground": "#f5f3ff",
+    "primary": "#a78bfa",
+    "primaryForeground": "#120e1f",
+    "secondary": "#271f42",
+    "secondaryForeground": "#ede9fe",
+    "mutedForeground": "#a59bc2",
+    "border": "#362b5c",
+    "ring": "#a78bfa"
+  }
+}

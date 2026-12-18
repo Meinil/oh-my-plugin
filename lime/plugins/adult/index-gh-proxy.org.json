@@ -1,0 +1,43 @@
+{
+  "name": "Lime插件",
+  "icon": "https://meinil.github.io/lime-docs/logo.png",
+  "version": "0.1.0",
+  "kind": "plugin",
+  "entries": [
+    {
+      "name": "japaneseasmr",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/audio/japaneseasmr.lua",
+      "hash": "34a05da29749c56a9f43565b219f5ae322e98a2ea29c50b31700b0afd142e853"
+    },
+    {
+      "name": "r18.pro 音频",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/audio/r18pro.lua",
+      "hash": "6b5fd2e33fce5ee3f0876656074894e2a9c8ffc24c145b71c7228194ee71e22d"
+    },
+    {
+      "name": "Picacg",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/comic/picacg.lua",
+      "hash": "8ae5ec358e2b5d13de24e8959d4d8d621b91eaccaecec374ad5568e901124ced"
+    },
+    {
+      "name": "爱丽丝书屋",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/novel/alicesw.lua",
+      "hash": "92f15670cecf291fa7779bbca816d59d09d1d66053d5f2851cad89377a62a68d"
+    },
+    {
+      "name": "Jable TV",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/video/jable.lua",
+      "hash": "5819496baa9311948eb48bdc79a657adddbd3c14d2986ffac5e3bd681decc612"
+    },
+    {
+      "name": "r18.pro 视频",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/video/r18pro.lua",
+      "hash": "fb77090eb2d7ca6e3d5c29e7e49e64b14d77fb0801b3f96612929dad35bff151"
+    },
+    {
+      "name": "黄果短剧",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/video/huangguo.lua",
+      "hash": "b57563fd796d18666b4a970ae57a15f1824f059b4fea7e185c1352602126d9fa"
+    }
+  ]
+}

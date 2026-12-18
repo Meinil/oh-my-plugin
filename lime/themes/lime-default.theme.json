@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "lime-default",
+  "name": "默认主题",
+  "light": {
+    "background": "#FEF7FF",
+    "foreground": "#1D1B20",
+    "card": "#F7F2FA",
+    "cardForeground": "#1D1B20",
+    "primary": "#6750A4",
+    "primaryForeground": "#FFFFFF",
+    "secondary": "#E8DEF8",
+    "secondaryForeground": "#1D192B",
+    "mutedForeground": "#49454F",
+    "border": "#CAC4D0",
+    "ring": "#6750A4"
+  },
+  "dark": {
+    "background": "#141218",
+    "foreground": "#E6E0E9",
+    "card": "#1D1B20",
+    "cardForeground": "#E6E0E9",
+    "primary": "#D0BCFF",
+    "primaryForeground": "#381E72",
+    "secondary": "#4A4458",
+    "secondaryForeground": "#E8DEF8",
+    "mutedForeground": "#CAC4D0",
+    "border": "#49454F",
+    "ring": "#D0BCFF"
+  }
+}

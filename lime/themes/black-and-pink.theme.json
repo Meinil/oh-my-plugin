@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "black-and-pink",
+  "name": "Black and Pink",
+  "light": {
+    "background": "#fff5f7",
+    "foreground": "#1f1218",
+    "card": "#ffffff",
+    "cardForeground": "#1f1218",
+    "primary": "#db2777",
+    "primaryForeground": "#ffffff",
+    "secondary": "#fce7f3",
+    "secondaryForeground": "#4a102a",
+    "mutedForeground": "#7c4a60",
+    "border": "#fbcfe8",
+    "ring": "#ec4899"
+  },
+  "dark": {
+    "background": "#120d10",
+    "foreground": "#fdf2f8",
+    "card": "#1c1419",
+    "cardForeground": "#fdf2f8",
+    "primary": "#f472b6",
+    "primaryForeground": "#120d10",
+    "secondary": "#2a1b24",
+    "secondaryForeground": "#fce7f3",
+    "mutedForeground": "#b88aa0",
+    "border": "#3b2432",
+    "ring": "#f472b6"
+  }
+}

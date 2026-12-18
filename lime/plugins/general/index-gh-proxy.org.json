@@ -1,0 +1,68 @@
+{
+  "name": "Lime插件",
+  "icon": "https://meinil.github.io/lime-docs/logo.png",
+  "version": "0.3.0",
+  "kind": "plugin",
+  "entries": [
+    {
+      "name": "元力KW",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/audio/kuwo.lua",
+      "hash": "7edb7448a51235b68ea3e5829103896090366651d3b0b633bb247f6ce960e31f"
+    },
+    {
+      "name": "笔趣阁",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/novel/kbiquge.lua",
+      "hash": "36edd2ca2f53e11511c24c93891bcd4eac923d73acb2e20ce43876d9979b6a31"
+    },
+    {
+      "name": "速读谷",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/novel/sudugu.lua",
+      "hash": "a558d1b1e570235f7c4e0e5405cc2391be00a0577d3a0904ba7d677b3b213bba"
+    },
+    {
+      "name": "懂片帝",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/video/dongpian.lua",
+      "hash": "f304c54dcc132eb48896f9b0030eb705282b69a711f980103b474f8847ba5eba"
+    },
+    {
+      "name": "AGE动漫",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/video/agemd.lua",
+      "hash": "8a0b416a423f43b9a66dd121bd2abfc1b5fba1c02326cfd055b3a32215c68559"
+    },
+    {
+      "name": "Edge朗读",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/tts/edge-read-aloud.lua",
+      "hash": "2aa426673bc25c1cad927d1b21a00930578c702e6095e472dcd87d23202fd06f"
+    },
+    {
+      "name": "思必驰朗读",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/tts/aispeech.lua",
+      "hash": "235c421b2d80ae8e0b9725bcf91850f4a0790056e1e86d9fc68d9f61777950e7"
+    },
+    {
+      "name": "Google翻译",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/tts/google-translate.lua",
+      "hash": "42e2ce523847c005105ebed054c0f6373d38a098c72b73a642b430cabeb579f6"
+    },
+    {
+      "name": "Gemini朗读",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/tts/gemini-tts.lua",
+      "hash": "257665bb0c74025ee73b8651084720d71ed4cd25386cb0bd252f0e63a724ce87"
+    },
+    {
+      "name": "火山翻译朗读",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/tts/volc-translate.lua",
+      "hash": "48dd8b571eafbac26eff9dff1891b01695ab5dcaa2298bad6174620cf292feb4"
+    },
+    {
+      "name": "包子漫畫",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/comic/baozimh.lua",
+      "hash": "c72c429bf22cacd3e3882a0558c7488ccab02556b3b536b563076d2c806fda74"
+    },
+    {
+      "name": "WebDAV",
+      "sourceUrl": "https://gh-proxy.org/https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/storage/webdav.lua",
+      "hash": "95b3e7e1faa2d632effec2d5d010923e19af571f05a22844e194472a658b0676"
+    }
+  ]
+}
