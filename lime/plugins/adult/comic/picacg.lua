@@ -205,6 +205,8 @@ local function comicToResource(comic)
         latestUpdateTime = parseIsoTimestamp(comic.updated_at),
         chapterCount = tonumber(comic.epsCount or 0) or 0,
         contentCount = tonumber(comic.pagesCount or 0) or 0,
+        -- 接口 comic.finished 布尔字段（列表与详情同源）：true=4 已完结、false=2 连载中。
+        publicationStatus = type(comic.finished) == "boolean" and (comic.finished and 4 or 2) or nil,
         tags = tags,
         meta = {
             {
@@ -736,7 +738,7 @@ return {
     manifest = {
         name = "Picacg",
         package = "com.lime.ai.picacg",
-        version = "0.1.0",
+        version = "0.1.1",
         author = "ai",
         description = "Picacg 漫画源,支持登录、搜索、发现、详情、章节与图片阅读。",
         homepage = "https://www.bikamanhua.com.cn",

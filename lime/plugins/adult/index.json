@@ -17,7 +17,7 @@
     {
       "name": "Picacg",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/comic/picacg.lua",
-      "hash": "8ae5ec358e2b5d13de24e8959d4d8d621b91eaccaecec374ad5568e901124ced"
+      "hash": "2c10eadfcf29c0c314d10ebf84dbf8aa6c024f40fbf2fb8099c12d036ffdaa2d"
     },
     {
       "name": "爱丽丝书屋",
@@ -37,7 +37,7 @@
     {
       "name": "黄果短剧",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/video/huangguo.lua",
-      "hash": "b57563fd796d18666b4a970ae57a15f1824f059b4fea7e185c1352602126d9fa"
+      "hash": "75e6f55b9034c25e6bfab9e6e4a7a2855716180a8bd48889b9266f3f27a3b44d"
     }
   ]
 }

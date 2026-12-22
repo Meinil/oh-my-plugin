@@ -94,6 +94,18 @@ local function coverImage(img)
     return { url = absoluteUrl(src), headers = pageHeaders() }
 end
 
+-- .zhuangtai 状态位只有明确标记才映射：更新至/更新第/更新<数字>=连载中（2）；
+-- 含「完结」或 全N集/N集全=已完结（4）。仅集数（第N集）与画质文案（正片/HD中字）不声明。
+-- 注意详情页的 .zhuangtai 只出现在相关推荐卡片上，详情本身取不到状态，故仅列表路径采集。
+local function publicationStatusOf(label)
+    local text = trim(label)
+    if text == "" then return nil end
+    if text:find("完结", 1, true) then return 4 end
+    if text:match("^全%d+集$") or text:match("^%d+集全$") then return 4 end
+    if text:match("^更新至") or text:match("^更新第") or text:match("^更新%d") then return 2 end
+    return nil
+end
+
 -- 解析列表卡片为资源记录，并从分页文案「共当前/总页数 页」取总页数。
 local function parseVideoList(html)
     local doc = lime.dom.parse(html)
@@ -124,6 +136,7 @@ local function parseVideoList(html)
                 cover = coverImage(card:select("img")),
                 chapterCount = tonumber(epLabel:match("(%d+)")) or nil,
                 latestChapter = epLabel ~= "" and epLabel or nil,
+                publicationStatus = publicationStatusOf(epLabel),
                 tags = #tags > 0 and tags or nil,
                 meta = score ~= "" and { { label = "评分", field = score } } or nil,
             }
@@ -455,7 +468,7 @@ return {
     manifest = {
         name = "AGE动漫",
         package = "com.lime.ai.agemd",
-        version = "0.1.0",
+        version = "0.1.1",
         author = "ai",
         description = "AGE动漫（agedongman.net）日漫/国漫/美漫/动漫剧场视频源",
         homepage = "https://agedongman.net",

@@ -7,13 +7,15 @@ local LANGUAGE_KEY = "site:language"
 local SESSION_KEY = "__edge_persistent_session_v1__"
 local UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
 local TZ_OFFSET = 8 * 60 * 60
--- 站点线路：官网、大陆中转与防走失镜像域名（逃逸配置 fallback 主域/CloudFront）。
+-- 站点线路：官网主域 + 官方发布页「国内可用地址（直连无需代理）」01-05
+-- （huangguotv.github.io，旧 .cc 批次已轮换下线，故不再列入）。
 local SITES = {
     "https://huangguoai.com",
-    "https://ztg4c0.yvpasnlo.cc",
-    "https://uucqi.yvpasnlo.cc",
+    "https://sidm49.haogbbbwrsa.cc",
+    "https://dz0i.rrnmegwguz.cc",
+    "https://xbso5.haogbbbwrsa.cc",
+    "https://qmrx.rrnmegwguz.cc",
     "https://d2f1636icqru0f.cloudfront.net",
-    "https://fd72td.pkkeywzc.cc",
 }
 local SECTIONS = {
     { field = "home", label = "首页" },
@@ -248,6 +250,18 @@ local function coverImage(img)
     return { url = absoluteUrl(src), headers = pageHeaders() }
 end
 
+-- 资源状态编码在集数标签前缀里（站点内嵌 i18n：更新至=连载中、全=已完结；
+-- 英文卡片为 Ep. N / N Eps，详情页更新状态直出 已完结/已完結/Completed）。
+-- 契约取值：2 连载中、4 已完结，其余未识别不声明（nil）。
+local function publicationStatusOf(label)
+    local text = cleanText(label)
+    if text == "" then return nil end
+    if text == "已完结" or text == "已完結" or text == "Completed" then return 4 end
+    if text:match("^全%d+集$") or text:match("^%d+%s+Eps$") then return 4 end
+    if text:match("^更新至%d+集$") or text:match("^Ep%.%s*%d+$") then return 2 end
+    return nil
+end
+
 -- 解析列表卡片为资源记录。页眉搜索建议面板里同类卡片（猜你喜欢）不在正文
 -- 容器内，限定正文容器可避免它们混入搜索/浏览结果；无正文容器时回退全页面。
 local function parseVideoList(html)
@@ -280,6 +294,7 @@ local function parseVideoList(html)
                 cover = coverImage(card:select("img")),
                 chapterCount = tonumber(epLabel:match("(%d+)")) or nil,
                 latestChapter = epLabel ~= "" and epLabel or nil,
+                publicationStatus = publicationStatusOf(epLabel),
                 tags = #tags > 0 and tags or nil,
                 meta = score ~= "" and { { label = "评分", field = score } } or nil,
             }
@@ -397,6 +412,7 @@ local function parseRankList(html)
                 intro = desc ~= "" and desc or nil,
                 chapterCount = tonumber(epLabel:match("(%d+)")) or nil,
                 latestChapter = epLabel ~= "" and epLabel or nil,
+                publicationStatus = publicationStatusOf(epLabel),
                 tags = #tags > 0 and tags or nil,
                 meta = #meta > 0 and meta or nil,
             }
@@ -476,6 +492,21 @@ local function resourceInfo(url)
             or tonumber(pageText:match("(%d+)%s+Episodes?%s+Available")) or nil
     end
 
+    -- 状态优先取详情区「更新状态」事实项直出值，缺失时回退集数标签前缀推断。
+    local statusLabel = ""
+    for _, fact in ipairs(doc:selectAll(".hg-web-play__fact")) do
+        local factText = cleanText(fact:text())
+        local value = factText:match("^更新状态%s*(.+)$")
+            or factText:match("^更新狀態%s*(.+)$")
+            or factText:match("^Update%s+Status%s*(.+)$")
+        if value then statusLabel = value; break end
+    end
+    local publicationStatus = publicationStatusOf(statusLabel)
+    if not publicationStatus then
+        if pageText:match("更新至%d+集") then publicationStatus = 2
+        elseif pageText:match("全%d+集") then publicationStatus = 4 end
+    end
+
     -- 作者优先取 <meta name="author" content="...">，缺失时退回「出品」事实项的作者链接。
     local author = ""
     local authorMeta = doc:select('meta[name="author"]')
@@ -533,6 +564,14 @@ local function resourceInfo(url)
         if value ~= "" then meta[#meta + 1] = { label = action[2], field = value } end
     end
 
+    -- 与卡片标签同形：完结剧目显示「全X集」，连载显示「更新至X集」；无总数时保留更新状态直出文案。
+    local latestChapter = nil
+    if total then
+        latestChapter = (publicationStatus == 4 and "全" or "更新至") .. total .. "集"
+    elseif statusLabel ~= "" then
+        latestChapter = statusLabel
+    end
+
     return {
         id = id,
         name = name,
@@ -543,7 +582,8 @@ local function resourceInfo(url)
         tags = #tags > 0 and tags or nil,
         meta = #meta > 0 and meta or nil,
         chapterCount = total,
-        latestChapter = total and ("更新至" .. total .. "集") or nil,
+        latestChapter = latestChapter,
+        publicationStatus = publicationStatus,
         latestUpdateTime = latestUpdateTime,
     }
 end
@@ -884,9 +924,9 @@ return {
     manifest = {
         name = "黄果短剧",
         package = "com.lime.ai.huangguo",
-        version = "0.1.3",
+        version = "0.1.6",
         author = "ai",
-        description = "黄果短剧 AI短剧/原创短剧（成人）",
+        description = "黄果短剧 最新站点发布页 https://huangguotv.github.io/",
         homepage = "https://huangguoai.com",
         logo = "https://huangguoai.com/static/web/images/logo-huangguo.png",
     },

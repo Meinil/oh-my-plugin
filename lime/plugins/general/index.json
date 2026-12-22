@@ -12,7 +12,7 @@
     {
       "name": "笔趣阁",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/novel/kbiquge.lua",
-      "hash": "36edd2ca2f53e11511c24c93891bcd4eac923d73acb2e20ce43876d9979b6a31"
+      "hash": "99ef056e2410dfafbe5183722d1be37bac7d98b3899458bbf2945c04a5ccf745"
     },
     {
       "name": "速读谷",
@@ -27,7 +27,7 @@
     {
       "name": "AGE动漫",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/video/agemd.lua",
-      "hash": "8a0b416a423f43b9a66dd121bd2abfc1b5fba1c02326cfd055b3a32215c68559"
+      "hash": "1ccf485eb5b218e256bdce0972edb450d1da319f31831da688f478a0935d85ce"
     },
     {
       "name": "Edge朗读",
@@ -57,7 +57,7 @@
     {
       "name": "包子漫畫",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/comic/baozimh.lua",
-      "hash": "c72c429bf22cacd3e3882a0558c7488ccab02556b3b536b563076d2c806fda74"
+      "hash": "5d76f222c1d3e6a26de172d7fa5cd4091f99f75ae2888c47ec0281b5e1f7bf4f"
     },
     {
       "name": "WebDAV",

@@ -90,6 +90,14 @@ local function metaContent(html, property)
     return value or ""
 end
 
+--- 状态文案（連載中/已完結等）是结构化 publicationStatus 的取值，不作为标签采集，
+--- 避免详情页「状态」行与标签徽标重复展示同一信息。
+local function isStatusTag(tag)
+    return tag == "連載中" or tag == "連載" or tag == "连载中" or tag == "连载"
+        or tag == "已完結" or tag == "完結" or tag == "已完结" or tag == "完结"
+        or tag == "完本"
+end
+
 local function httpError(status)
     return {
         code = 2006,
@@ -182,23 +190,37 @@ local function isChallengePage(response)
         and response:text():find('challengeId:"', 1, true) ~= nil
 end
 
---- GET 一个 URL；命中 Gatekeeper 挑战时验证后重试一次。
+--- GET 一个 URL；命中 Gatekeeper 挑战时验证后重试原请求。
+--- 验证绑定浏览器 Cookie 与请求头，出口变化等偶发不一致会导致本次验证被拒；
+--- 此时以全新挑战（新 challengeId/ticket）再试一轮，两轮后仍被挑战才报错，
+--- 避免把挑战页当详情页解析导致「未找到资源详情」之类的误报。
 local function get(url)
     local response = lime.http.get(url, HEADERS)
-    if isChallengeJson(response) then
-        local challengeUrl = response:text():match('"challenge_url":"([^"]+)"')
-        if not challengeUrl then
-            error({ code = 2007, message = "包子漫畫验证响应缺少挑战地址" })
+    for _ = 1, 2 do
+        local challengeHtml = nil
+        if isChallengeJson(response) then
+            local challengeUrl = response:text():match('"challenge_url":"([^"]+)"')
+            if not challengeUrl then
+                error({ code = 2007, message = "包子漫畫验证响应缺少挑战地址" })
+            end
+            local challengeResponse = lime.http.get(absolutize(challengeUrl), HEADERS)
+            if challengeResponse.status < 200 or challengeResponse.status >= 300 then
+                error(httpError(challengeResponse.status))
+            end
+            challengeHtml = challengeResponse:text() or ""
+        elseif isChallengePage(response) then
+            challengeHtml = response:text() or ""
+        else
+            break
         end
-        local challengeResponse = lime.http.get(absolutize(challengeUrl), HEADERS)
-        if challengeResponse.status < 200 or challengeResponse.status >= 300 then
-            error(httpError(challengeResponse.status))
+        pcall(solveChallenge, challengeHtml)
+        response = lime.http.get(url, HEADERS)
+        if not isChallengeJson(response) and not isChallengePage(response) then
+            break
         end
-        solveChallenge(challengeResponse:text() or "")
-        response = lime.http.get(url, HEADERS)
-    elseif isChallengePage(response) then
-        solveChallenge(response:text())
-        response = lime.http.get(url, HEADERS)
+    end
+    if isChallengePage(response) then
+        error({ code = 2007, message = "包子漫畫验证未通过，请稍后重试" })
     end
     if response.status < 200 or response.status >= 300 then
         error(httpError(response.status))
@@ -255,7 +277,7 @@ local function parseCards(doc)
             local tags = {}
             for _, tabEl in ipairs(sub:selectAll(".tab") or {}) do
                 local tag = trim(tabEl:text())
-                if tag ~= "" then tags[#tags + 1] = tag end
+                if tag ~= "" and not isStatusTag(tag) then tags[#tags + 1] = tag end
             end
 
             items[#items + 1] = buildItem(
@@ -270,6 +292,64 @@ local function parseCards(doc)
     return items
 end
 
+--- 章节条目（已去重、按阅读顺序排列）。
+--- 页面结构有三种形态：
+--- 1. 「最新章節」倒序预览（约 24 章）+「章節目錄」完整正序目录：取目录区，勿混入预览避免重复错序；
+--- 2. 只有「章節目錄」：取目录区；
+--- 3. 只有「最新章節」预览区（部分短篇/单话作品根本没有目录区）：取预览区并按
+---    section_slot、chapter_slot 升序还原阅读顺序。
+--- 两区同处一个容器无法按作用域切分，按标题在原始 HTML 中的位置切片解析；
+--- 两个标题都缺失时回退全页收集（有 slot 时仍排序，无 slot 时保持文档序）。
+local function chapterEntries(html)
+    local sourceHtml = html
+    local fromLatest = false
+    local catalogStart = html:find("章節目錄", 1, true)
+    if catalogStart then
+        sourceHtml = html:sub(catalogStart)
+    else
+        local latestStart = html:find("最新章節", 1, true)
+        if latestStart then
+            sourceHtml = html:sub(latestStart)
+            fromLatest = true
+        end
+    end
+
+    local doc = lime.dom.parse(sourceHtml)
+    local anchors = doc:selectAll("a.comics-chapters__item")
+    local entries, seen = {}, {}
+    for _, anchorEl in ipairs(anchors or {}) do
+        local href = anchorEl:attr("href") or ""
+        local url = absolutize(href)
+        local name = trim(anchorEl:text())
+        if url ~= "" and url:find("page_direct", 1, true) and name ~= "" and not seen[url] then
+            seen[url] = true
+            entries[#entries + 1] = {
+                url = url,
+                name = name,
+                sectionSlot = tonumber(url:match("section_slot=(%d+)")) or 0,
+                chapterSlot = tonumber(url:match("chapter_slot=(%d+)")),
+            }
+        end
+    end
+
+    local allSlotted = #entries > 0
+    for _, entry in ipairs(entries) do
+        if not entry.chapterSlot then allSlotted = false; break end
+    end
+    if allSlotted then
+        table.sort(entries, function(a, b)
+            if a.sectionSlot ~= b.sectionSlot then return a.sectionSlot < b.sectionSlot end
+            return a.chapterSlot < b.chapterSlot
+        end)
+    elseif fromLatest then
+        -- 无 slot 信息时「最新章節」预览区为倒序，翻转为阅读顺序。
+        local reversed = {}
+        for i = #entries, 1, -1 do reversed[#reversed + 1] = entries[i] end
+        entries = reversed
+    end
+    return entries
+end
+
 -- =====================================================================
 -- 能力
 -- =====================================================================
@@ -280,7 +360,8 @@ local function resourceInfo(resourceUrl)
     local doc = lime.dom.parse(html)
 
     local name = selectText(doc, ".comics-detail__title")
-    if name == "" then name = metaContent(html, "og:novel:book_name") end
+    if name == "" then name = trim(metaContent(html, "og:novel:book_name")) end
+    if name == "" then name = trim(metaContent(html, "og:title")) end
     if name == "" then
         error({ code = 2007, message = "未找到资源详情" })
     end
@@ -288,7 +369,7 @@ local function resourceInfo(resourceUrl)
     local tags = {}
     for _, tagEl in ipairs(doc:selectAll(".tag-list .tag") or {}) do
         local tag = trim(tagEl:text())
-        if tag ~= "" then tags[#tags + 1] = tag end
+        if tag ~= "" and not isStatusTag(tag) then tags[#tags + 1] = tag end
     end
 
     local latestChapter = metaContent(html, "og:novel:latest_chapter_name")
@@ -313,43 +394,28 @@ local function resourceInfo(resourceUrl)
     item.intro = selectText(doc, ".comics-detail__desc")
     item.latestChapter = trim(latestChapter)
     if latestUpdateTime then item.latestUpdateTime = latestUpdateTime end
-    local chapterAnchors = doc:selectAll("a.comics-chapters__item")
-    item.chapterCount = chapterAnchors and #chapterAnchors or 0
-    local status = metaContent(html, "og:novel:status")
-    if status ~= "" then
-        item.meta = { { label = "状态", field = status } }
+    -- 与目录同源口径：双区时只计目录区去重后章节数，避免预览区重复计数。
+    item.chapterCount = #chapterEntries(html)
+    -- 状态走结构化 publicationStatus（详情页在「作者」下渲染），不再经 meta 展示。
+    local status = trim(metaContent(html, "og:novel:status"))
+    if status == "連載中" or status == "連載" or status == "连载中" or status == "连载" then
+        item.publicationStatus = 2
+    elseif status == "已完結" or status == "完結" or status == "已完结" or status == "完结" then
+        item.publicationStatus = 4
     end
     return item
 end
 
---- 页面含「最新章節」倒序预览区（仅最新约 24 章）与「章節目錄」完整正序目录，
---- 两区同处一个容器无法按作用域切分；从目录标题处切片 HTML 只解析目录区
----（目录在页尾，其后没有章节链接），避免两区合并去重后顺序错乱。
 local function chapterList(resourceUrl)
     local fullUrl = absolutize(resourceUrl)
-    local html = get(fullUrl)
-    local catalogStart = html:find("章節目錄", 1, true)
-    if not catalogStart then
-        error({ code = 2007, message = "未找到章节目录" })
-    end
-    local doc = lime.dom.parse(html:sub(catalogStart))
-    local anchors = doc:selectAll("a.comics-chapters__item")
-    if not anchors or #anchors == 0 then
+    local entries = chapterEntries(get(fullUrl))
+    if #entries == 0 then
         error({ code = 2007, message = "未找到章节目录" })
     end
 
-    local chapters, seen = {}, {}
-    for _, anchorEl in ipairs(anchors) do
-        local href = anchorEl:attr("href") or ""
-        local url = absolutize(href)
-        local name = trim(anchorEl:text())
-        if url ~= "" and url:find("page_direct", 1, true) and name ~= "" and not seen[url] then
-            seen[url] = true
-            chapters[#chapters + 1] = { id = url, name = name, url = url, index = #chapters }
-        end
-    end
-    if #chapters == 0 then
-        error({ code = 2007, message = "未找到章节目录" })
+    local chapters = {}
+    for i, entry in ipairs(entries) do
+        chapters[i] = { id = entry.url, name = entry.name, url = entry.url, index = i - 1 }
     end
     return { chapters = chapters }
 end
@@ -474,7 +540,7 @@ return {
     manifest = {
         name = "包子漫畫",
         package = "com.lime.ai.baozimh",
-        version = "0.1.0",
+        version = "0.1.5",
         author = "ai",
         description = "包子漫畫（BAOZIMH）漫画源，支持搜索、分类发现、详情、章节与图片阅读。",
         homepage = "https://www.baozimh.com",

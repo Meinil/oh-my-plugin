@@ -152,6 +152,14 @@ local function splitParagraphs(text)
     return out
 end
 
+--- og:novel:status 发行状态（实测取值 连载/完本）：2 连载中、4 已完结，其余未识别不声明。
+local function publicationStatusOf(statusText)
+    local text = trim(statusText)
+    if text == "连载" or text == "连载中" or text == "更新中" then return 2 end
+    if text == "完本" or text == "完结" or text == "已完结" then return 4 end
+    return nil
+end
+
 --- 构造 ResourceDetailVO；id 与 url 同为规范书籍地址。
 local function buildBookItem(name, author, bookUrl, coverUrl, lastChapter, opts)
     opts = opts or {}
@@ -167,6 +175,7 @@ local function buildBookItem(name, author, bookUrl, coverUrl, lastChapter, opts)
         kind = opts.kind or "",
         chapterCount = opts.chapterCount or 0,
         contentCount = opts.contentCount or 0,
+        publicationStatus = opts.publicationStatus,
         latestUpdateTime = opts.latestUpdateTime,
     }
 end
@@ -188,6 +197,7 @@ local function parseBookInfoHtml(html)
         coverImageUrl = metaContent(html, { "image" }),
         intro = metaContent(html, { "description" }),
         kind = metaContent(html, { "novel:category" }),
+        status = metaContent(html, { "novel:status" }),
         lastChapter = metaContent(html, { "novel:latest_chapter_name" }),
     }
     local updateTime = metaContent(html, { "novel:update_time" })
@@ -429,6 +439,7 @@ local function resourceInfo(bookUrl)
         {
             intro = info.intro,
             kind = info.kind ~= "" and info.kind or "小说",
+            publicationStatus = publicationStatusOf(info.status),
             latestUpdateTime = info.latestUpdateTime,
         }
     )
@@ -733,7 +744,7 @@ return {
     manifest = {
         name = "笔趣阁",
         package = "com.lime.ai.kbiquge",
-        version = "0.1.0",
+        version = "0.1.1",
         author = "ai",
         description = "笔趣阁 - 无弹窗书友最值得收藏的网络小说阅读网",
         homepage = "https://www.kbiquge.cc",
