@@ -309,23 +309,7 @@ local function synthesize(request)
         offset = stop
     end
     if size == 0 then error("Edge 未返回音频") end
-    return { mimeType = "audio/mpeg", data = table.concat(output) }
-end
-
-local function test()
-    local ok, rows = pcall(voices, {language = "zh-CN"})
-    if not ok or #rows == 0 then
-        return {
-            {entry = "voices", status = "failed", message = "未能读取 Edge 中文音色"},
-            {entry = "synthesize", status = "blocked", message = "需要可用的中文音色"},
-        }
-    end
-    local spoke = pcall(synthesize, {text = "这是一段语音试听。", voiceId = rows[1].id, language = "zh-CN"})
-    return {
-        {entry = "voices", status = "passed", message = "读取到 Edge 中文音色"},
-        {entry = "synthesize", status = spoke and "passed" or "failed",
-            message = spoke and "收到 Edge 合成音频" or "Edge 合成失败"},
-    }
+    return { mime = "audio/mpeg", data = table.concat(output) }
 end
 
 return {
@@ -337,7 +321,7 @@ return {
         version = "0.1.0",
         author = "ai",
         description = "使用微软 Edge 在线音色进行逐段合成",
-        logo = "https://edgestatic.azureedge.net/shared/cms/lrs1c69a1j/section-images/2c3f3c46bd764335beec466a0acfde0e-png-w639.avif",
+        icon = "https://edgestatic.azureedge.net/shared/cms/lrs1c69a1j/section-images/2c3f3c46bd764335beec466a0acfde0e-png-w639.avif",
     },
     requires = { "http", "json", "time", "websocket" },
 
@@ -345,5 +329,11 @@ return {
         voices = voices,
         synthesize = synthesize,
     },
-    test = test,
+    test = {
+        synthesize = {
+            text = "这是一段语音试听。",
+            voiceId = "zh-CN-XiaoxiaoNeural",
+            language = "zh-CN",
+        },
+    },
 }

@@ -14,10 +14,10 @@ local AJAX_BLOCKS = {
     category = "list_videos_common_videos_list",
 }
 local SORT_OPTIONS = {
-    { field = "post_date_and_popularity", label = "近期最佳" },
-    { field = "post_date", label = "最近更新" },
-    { field = "video_viewed", label = "最多观看" },
-    { field = "most_favourited", label = "最高收藏" },
+    { id = "post_date_and_popularity", name = "近期最佳" },
+    { id = "post_date", name = "最近更新" },
+    { id = "video_viewed", name = "最多观看" },
+    { id = "most_favourited", name = "最高收藏" },
 }
 
 local function trim(s)
@@ -70,7 +70,7 @@ end
 local function normalizeSort(value)
     local candidate = trim(tostring(value or "post_date"))
     for _, option in ipairs(SORT_OPTIONS) do
-        if option.field == candidate then return candidate end
+        if option.id == candidate then return candidate end
     end
     return "post_date"
 end
@@ -187,8 +187,8 @@ local function parseVideoList(html)
                     author = "",
                     url = absoluteUrl(href),
                     cover = cover,
-                    chapterCount = 1,
-                    latestChapter = title,
+                    count = 1, -- 总集数
+                    latest = title,
                 }
             end
         end
@@ -245,13 +245,13 @@ local function parseDetailFields(doc, html)
     local infoSpans = doc:selectAll(".info-header .header-left h6 > span.mr-3")
     local views = infoSpans[2] and cleanText(infoSpans[2]:text()) or ""
     if views ~= "" then
-        meta[#meta + 1] = { label = "看过", field = views }
+        meta[#meta + 1] = { name = "看过", value = views }
     end
 
     local likesEl = doc:select("button.fav span.count")
     local likes = likesEl and cleanText(likesEl:text()) or ""
     if likes ~= "" then
-        meta[#meta + 1] = { label = "喜欢", field = likes }
+        meta[#meta + 1] = { name = "喜欢", value = likes }
     end
 
     return table.concat(actresses, "/"), latestUpdateTime, #meta > 0 and meta or nil
@@ -290,9 +290,9 @@ local function resourceInfo(url)
         cover = cover,
         tags = tags,
         meta = meta,
-        chapterCount = 1,
-        latestChapter = title,
-        latestUpdateTime = latestUpdateTime,
+        count = 1, -- 总集数
+        latest = title,
+        updatedAt = latestUpdateTime,
     }
 end
 
@@ -352,7 +352,7 @@ local function chapterContent(request)
                     {
                         id = "jable-hls",
                         format = "hls",
-                        mimeType = "application/vnd.apple.mpegurl",
+                        mime = "application/vnd.apple.mpegurl",
                         url = m3u8Url,
                         headers = {
                             ["User-Agent"] = UA,
@@ -365,7 +365,7 @@ local function chapterContent(request)
     }
 end
 
-local function exploreSchema()
+local function exploreFilters()
     local html = getPage(BASE .. "/categories/")
     local doc = lime.dom.parse(html)
     local options = {}
@@ -379,24 +379,24 @@ local function exploreSchema()
             local label = labelEl and cleanText(labelEl:text()) or ""
             local slug = href:match("/categories/([^/]+)")
             if slug and label ~= "" then
-                options[#options + 1] = { field = slug, label = label }
+                options[#options + 1] = { id = slug, name = label }
             end
         end
     end
 
     return {
-        paginationMode = "page",
+        pagination = "page",
         filters = {
             {
-                field = "category",
-                label = "分类",
+                id = "category",
+                name = "分类",
                 type = "single",
                 default = "",
                 options = options,
             },
             {
-                field = "sortBy",
-                label = "排序",
+                id = "sortBy",
+                name = "排序",
                 type = "single",
                 default = "post_date",
                 options = SORT_OPTIONS,
@@ -433,22 +433,6 @@ local function browse(query)
     local html = getPage(url)
     local records = parseVideoList(html)
     return { records = records }
-end
-
-local function test(request)
-    local results, records, info, catalog = {}, nil, nil, nil
-    local function run(entry, fn)
-        local value = fn()
-        results[#results + 1] = { entry = entry, status = "passed", message = "可用" }
-        return value
-    end
-    records = run("search", function() local value = search({ keyword = "乙愛麗絲", page = 1 }).records; if #value == 0 then error("搜索无结果") end; return value end)
-    info = run("resourceInfo", function() return resourceInfo(records[1].url) end)
-    catalog = run("chapterList", function() return chapterList(info.url) end)
-    if not catalog.chapters or not catalog.chapters[1] then error("目录没有可检测的章节") end
-    run("chapterContent", function() return chapterContent({ resource = { url = info.url }, chapter = catalog.chapters[1] }) end)
-    run("explore", exploreSchema)
-    return results
 end
 
 -- 资源身份由来源明确提供，此来源使用规范 URL 作为稳定 id。
@@ -490,18 +474,21 @@ return {
         author = "ai",
         description = "Jable.TV | 免費高清AV在線看 | J片 AV看到飽",
         homepage = "https://jable.tv",
-        logo = "https://jable.tv/favicon.ico",
+        icon = "https://jable.tv/favicon.ico",
     },
     requires = { "browser", "crypto", "dom", "http", "time" },
 
     capabilities = {
-
         search = searchResources,
-        resourceInfo = describeResource,
-        chapterList = listResourceChapters,
-        chapterContent = chapterContent,
-        explore = browseResources,
-        exploreSchema = exploreSchema,
+        resource = describeResource,
+        chapters = listResourceChapters,
+        content = chapterContent,
+        explore = {
+            filters = exploreFilters,
+            run = browseResources,
+        },
     },
-    test = test,
+    test = {
+        search = { keyword = "乙愛麗絲" },
+    },
 }

@@ -7,62 +7,67 @@
     {
       "name": "元力KW",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/audio/kuwo.lua",
-      "hash": "7edb7448a51235b68ea3e5829103896090366651d3b0b633bb247f6ce960e31f"
+      "hash": "e30a704df2e8480a7adc65922974794423ebf0b72de2fd1c6e77b135929550f3"
     },
     {
       "name": "笔趣阁",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/novel/kbiquge.lua",
-      "hash": "99ef056e2410dfafbe5183722d1be37bac7d98b3899458bbf2945c04a5ccf745"
+      "hash": "b1334a95770392bbdf12c1faff50f3307aa84074c2814ddb4ac78c454169cc00"
     },
     {
       "name": "速读谷",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/novel/sudugu.lua",
-      "hash": "a558d1b1e570235f7c4e0e5405cc2391be00a0577d3a0904ba7d677b3b213bba"
+      "hash": "37847aa5934dc49ed8631bb03fcc455c938b727d644a6092d7d039f13b2a069d"
     },
     {
       "name": "懂片帝",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/video/dongpian.lua",
-      "hash": "f304c54dcc132eb48896f9b0030eb705282b69a711f980103b474f8847ba5eba"
+      "hash": "238670c40acdee4dd6675692c151a65608fa95607d18472dd442265169572f9d"
     },
     {
       "name": "AGE动漫",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/video/agemd.lua",
-      "hash": "1ccf485eb5b218e256bdce0972edb450d1da319f31831da688f478a0935d85ce"
+      "hash": "8862ab64b665b37505518a6ed7c2a98b6afddd35b09f45e3034ae726012b24fb"
     },
     {
       "name": "Edge朗读",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/tts/edge-read-aloud.lua",
-      "hash": "2aa426673bc25c1cad927d1b21a00930578c702e6095e472dcd87d23202fd06f"
+      "hash": "1a3217b72aef3442eedd57393007b1b7509d23adf3f804159584632abf7ebf0c"
     },
     {
       "name": "思必驰朗读",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/tts/aispeech.lua",
-      "hash": "235c421b2d80ae8e0b9725bcf91850f4a0790056e1e86d9fc68d9f61777950e7"
+      "hash": "df75944bb2a42e0297d9f8bc15111d9a94924bbd781aad77edf40a43aa3375cd"
     },
     {
       "name": "Google翻译",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/tts/google-translate.lua",
-      "hash": "42e2ce523847c005105ebed054c0f6373d38a098c72b73a642b430cabeb579f6"
+      "hash": "2366576257c08fb4279452ef40ae1b64d4ec38156a7eca444d8feb0570058f8f"
     },
     {
       "name": "Gemini朗读",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/tts/gemini-tts.lua",
-      "hash": "257665bb0c74025ee73b8651084720d71ed4cd25386cb0bd252f0e63a724ce87"
+      "hash": "7783ec57ec03c0284dd3e69a0add18eb30f6290733f72e4e7729f09eb8bd5e81"
     },
     {
       "name": "火山翻译朗读",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/tts/volc-translate.lua",
-      "hash": "48dd8b571eafbac26eff9dff1891b01695ab5dcaa2298bad6174620cf292feb4"
+      "hash": "c98ec7c3616023c021b1842cf11cf59d4e04acf9b5b2b026051479704af0ed0a"
+    },
+    {
+      "name": "MiMo朗读",
+      "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/tts/mimo-tts.lua",
+      "hash": "91c574b534bdee956fdd7aeb3d640911ee7b3ea84fbad3958f31ebc152530de4"
     },
     {
       "name": "包子漫畫",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/comic/baozimh.lua",
-      "hash": "5d76f222c1d3e6a26de172d7fa5cd4091f99f75ae2888c47ec0281b5e1f7bf4f"
+      "hash": "2157376188f3b22ba493bcc21b1a832e48eac5d03cb1f2afc57b90456caaf863"
     },
     {
       "name": "WebDAV",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/general/storage/webdav.lua",
-      "hash": "95b3e7e1faa2d632effec2d5d010923e19af571f05a22844e194472a658b0676"
+      "hash": "921561fbaabeb820b32feb255804602b7a626537f7cea05cbe2a91b6c636c5e6"
     }
   ]
 }

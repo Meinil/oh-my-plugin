@@ -12,7 +12,7 @@ local headers = {
 
 -- language 使用宿主识别的完整 locale；请求时按服务协议只发送主语言代码。
 local voice_forest = {
-    { label = "男童", children = {
+    { name = "男童", children = {
         { id = "tts.other.BV050_streaming", name = "新新", language = "zh-CN" },
         { id = "tts.other.BV415_streaming", name = "林林", language = "zh-CN" },
         { id = "tts.other.BV153_streaming", name = "昆廷", language = "zh-CN" },
@@ -21,7 +21,7 @@ local voice_forest = {
         { id = "tts.other.BV061_streaming", name = "云亦", language = "zh-CN" },
         { id = "tts.other.BV063_streaming", name = "小海绵", language = "zh-CN" },
     } },
-    { label = "男青年", children = {
+    { name = "男青年", children = {
         { id = "zh_male_rap", name = "嘻哈歌手", language = "zh-CN" },
         { id = "tts.other.BV008_streaming", name = "王松🦄", language = "zh-CN" },
         { id = "tts.other.BV056_streaming", name = "阳天", language = "zh-CN" },
@@ -37,7 +37,7 @@ local voice_forest = {
         { id = "tts.other.BV120_streaming", name = "小陌", language = "zh-CN" },
         { id = "tts.other.BV107_streaming", name = "皓一", language = "zh-CN" },
         { id = "tts.other.BR001_streaming", name = "说唱小哥", language = "zh-CN" },
-        { label = "方言", children = {
+        { name = "方言", children = {
             { id = "tts.other.BV021_streaming", name = "乔治", language = "zh-CN" },
             { id = "tts.other.BV212_streaming", name = "凡达", language = "zh-CN" },
             { id = "tts.other.BV213_streaming", name = "广西表哥", language = "zh-CN" },
@@ -49,7 +49,7 @@ local voice_forest = {
             { id = "tts.other.BV019_streaming", name = "重庆小伙", language = "zh-CN" },
         } },
     } },
-    { label = "男中年", children = {
+    { name = "男中年", children = {
         { id = "tts.other.BV002_streaming", name = "莫远", language = "zh-CN" },
         { id = "tts.other.BV124_streaming", name = "本杰明", language = "zh-CN" },
         { id = "tts.other.BV419_streaming", name = "白枫", language = "zh-CN" },
@@ -84,18 +84,18 @@ local voice_forest = {
         { id = "zh_male_xiaoming", name = "安小航", language = "zh-CN" },
         { id = "zh_male_zhubo", name = "安小振", language = "zh-CN" },
         { id = "zh_male_chunhou", name = "安小峰🦄", language = "zh-CN" },
-        { label = "方言", children = {
+        { name = "方言", children = {
             { id = "tts.other.BV026_streaming", name = "吴江", language = "zh-CN" },
         } },
     } },
-    { label = "女童", children = {
+    { name = "女童", children = {
         { id = "tts.other.BV207_streaming", name = "德博拉", language = "zh-CN" },
         { id = "tts.other.BV427_streaming", name = "艾琳", language = "zh-CN" },
         { id = "zh_female_story", name = "安小豆", language = "zh-CN" },
         { id = "tts.other.BV118_streaming", name = "克里斯蒂娜", language = "zh-CN" },
         { id = "tts.other.BV057_streaming", name = "萝拉", language = "zh-CN" },
     } },
-    { label = "女青年", children = {
+    { name = "女青年", children = {
         { id = "zh_female_zhubo", name = "安小恩", language = "zh-CN" },
         { id = "tts.other.BV409_streaming", name = "海莉", language = "zh-CN" },
         { id = "tts.other.BV405_streaming", name = "微晴🦄", language = "zh-CN" },
@@ -137,7 +137,7 @@ local voice_forest = {
         { id = "tts.other.BV116_streaming", name = "布丽姬特", language = "zh-CN" },
         { id = "tts.other.BV108_streaming", name = "小池", language = "zh-CN" },
         { id = "tts.other.BV104_streaming", name = "木曦", language = "zh-CN" },
-        { label = "方言", children = {
+        { name = "方言", children = {
             { id = "tts.other.BV025_streaming", name = "仙玉", language = "zh-CN" },
             { id = "zh_female_sichuan", name = "安小晴", language = "zh-CN" },
             { id = "tts.other.BV020_streaming", name = "二丫", language = "zh-CN" },
@@ -156,7 +156,7 @@ local voice_forest = {
         { id = "tts.other.BV007_streaming", name = "初晴", language = "zh-CN" },
         { id = "tts.other.BV010_streaming", name = "芬妮", language = "zh-CN" },
     } },
-    { label = "女中年", children = {
+    { name = "女中年", children = {
         { id = "tts.other.BV011_streaming", name = "冰冰", language = "zh-CN" },
         { id = "tts.other.BV034_streaming", name = "白柳", language = "zh-CN" },
         { id = "tts.other.BV302_streaming", name = "格洛丽亚", language = "zh-CN" },
@@ -169,7 +169,7 @@ local voice_forest = {
         { id = "tts.other.BV146_streaming", name = "帕梅拉", language = "zh-CN" },
         { id = "tts.other.BV152_streaming", name = "特蕾莎", language = "zh-CN" },
         { id = "tts.other.BV157_streaming", name = "王姨", language = "zh-CN" },
-        { label = "方言", children = {
+        { name = "方言", children = {
             { id = "tts.other.BV210_streaming", name = "佟姐", language = "zh-CN" },
             { id = "tts.other.BV223_streaming", name = "德博拉", language = "zh-CN" },
         } },
@@ -454,8 +454,8 @@ local function request_audio(voice, text, remaining)
     if response.status < 200 or response.status >= 300 then
         error({ code = 2006, message = "火山翻译语音请求失败，HTTP " .. tostring(response.status) })
     end
-    local ok, payload = pcall(lime.json.decode, response:text())
-    if not ok or type(payload) ~= "table" then
+    local payload = lime.json.decode(response:text())
+    if type(payload) ~= "table" then
         error({ code = 2007, message = "火山翻译响应不是有效 JSON" })
     end
     local base = payload.base_resp
@@ -471,10 +471,6 @@ local function request_audio(voice, text, remaining)
     local kind = audio_kind(data)
     if not kind then error({ code = 2007, message = "火山翻译返回的数据不是 WAV 或 MP3" }) end
     return kind, data
-end
-
-local function voices(_request)
-    return voice_forest
 end
 
 local function synthesize(request)
@@ -507,29 +503,9 @@ local function synthesize(request)
     end
 
     if kind == "audio/wav" then
-        return { mimeType = "audio/wav", data = build_wav(format, table.concat(output)) }
+        return { mime = "audio/wav", data = build_wav(format, table.concat(output)) }
     end
-    return { mimeType = "audio/mpeg", data = table.concat(output) }
-end
-
-local function test()
-    if not first_chinese then
-        return {
-            { entry = "voices", status = "failed", message = "未能读取火山翻译中文音色" },
-            { entry = "synthesize", status = "blocked", message = "需要可用的中文音色" },
-        }
-    end
-    local ok, sound = pcall(synthesize, {
-        text = "这是一段语音试听。",
-        voiceId = first_chinese.id,
-        language = first_chinese.language,
-    })
-    local audio_ok = ok and audio_kind(sound.data) == sound.mimeType
-    return {
-        { entry = "voices", status = "passed", message = "读取到 " .. tostring(voice_count) .. " 个火山翻译音色" },
-        { entry = "synthesize", status = audio_ok and "passed" or "failed",
-            message = audio_ok and "收到火山翻译音频" or "火山翻译合成失败" },
-    }
+    return { mime = "audio/mpeg", data = table.concat(output) }
 end
 
 return {
@@ -540,14 +516,20 @@ return {
         package = "com.lime.ai.volc-translate",
         version = "0.1.0",
         author = "ai",
-        logo = "https://p3-scmimg.bytescm.com/tos-cn-i-rn3s1tazwm/lab/mt-portal/mt-portal-fe/static/image/favicon.8a2e2043.ico~tplv-rn3s1tazwm-resize:0:0:q80.image",
+        icon = "https://p3-scmimg.bytescm.com/tos-cn-i-rn3s1tazwm/lab/mt-portal/mt-portal-fe/static/image/favicon.8a2e2043.ico~tplv-rn3s1tazwm-resize:0:0:q80.image",
         description = "使用火山翻译公开匿名接口逐段合成",
     },
     requires = { "http", "json" },
 
     capabilities = {
-        voices = voices,
+        voices = voice_forest,
         synthesize = synthesize,
     },
-    test = test,
+    test = {
+        synthesize = {
+            text = "这是一段语音试听。",
+            voiceId = first_chinese.id,
+            language = first_chinese.language,
+        },
+    },
 }

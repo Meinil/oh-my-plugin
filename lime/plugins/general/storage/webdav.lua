@@ -167,7 +167,7 @@ local function list_objects(transport, config, url)
             local id = name:match("^lime%-([0-9a-f]+)%.zip$")
             if id and #id == 32 and not seen[id] then
                 seen[id] = true
-                objects[#objects + 1] = {id = id, backupId = id, fileName = name, size = item.size, modified = item.modified}
+                objects[#objects + 1] = {id = id, backupId = id, fileName = name, size = item.size, updatedAt = item.modified}
             end
         end
     end
@@ -213,7 +213,7 @@ end
 local function list_page(transport, config, url, cursor)
     local all = list_objects(transport, config, url)
     table.sort(all, function(a, b)
-        local left, right = modified_key(a.modified), modified_key(b.modified)
+        local left, right = modified_key(a.updatedAt), modified_key(b.updatedAt)
         if left == right then return a.id < b.id end
         return left > right
     end)
@@ -274,52 +274,86 @@ local function publish(transport, config, url, operation)
     error(ok and status_error(moved) or "发布响应中断，可重试本次备份")
 end
 
-local function backup(operation)
-    local name, transport = operation.operation, operation.transfer
-    if name == "disconnect" then return {status = "disconnected"} end
+local function with_session(operation)
     local config = saved()
-    if not config then return {status = "authorizationRequired"} end
-    if name == "connect" then
-        return {status = "connected", session = "webdav"}
-    end
+    if not config then return nil, {status = "authorizationRequired"} end
     if operation.session ~= "webdav" then error("WebDAV 会话无效") end
-    local url = directory_url(config)
-    if name == "resolveLocation" then
-        if not resolve_directory(transport, config, url) then return {status = "missingLocation"} end
-        return {status = "location", id = url, displayName = config.directory}
-    elseif name == "createLocation" then
-        create_directory(transport, config)
-        return {status = "location", id = url, displayName = config.directory}
-    end
-    if operation.location ~= url then error("WebDAV 备份位置已变化，请重试") end
-    if name == "checkAccess" then return access(transport, config, url) end
-    if name == "list" then return list_page(transport, config, url, operation.cursor) end
-    if name == "publish" then return publish(transport, config, url, operation) end
-    if name == "retrieve" then
-        local response = request(transport, config, "GET", url .. backup_name(operation.objectId), {
-            receive = {mode = "archive", offset = 0},
-        })
-        if not success(response) then error(status_error(response)) end
-        return {status = "retrieved"}
-    end
-    error("未知的存储操作")
+    return config, directory_url(config)
 end
 
-local function settings()
-    return {{
-        key = form_key, type = "dialog", label = "WebDAV 连接", icon = "Cloud",
-        fields = {
-            {field = "endpoint", type = "input", label = "服务地址", required = true},
-            {field = "username", type = "input", label = "用户名", required = true},
-            {field = "password", type = "input", inputType = "password", label = "密码或应用专用密码", required = true},
-            {field = "directory", type = "input", label = "备份目录", required = true, default = "/"},
-        },
-        actions = {
-            {field = "test", action = "test", label = "测试连接"},
-            {field = "save", action = "save", label = "保存"},
-        },
-    }}
+local function with_location(operation)
+    local config, url_or_err = with_session(operation)
+    if not config then return nil, url_or_err end
+    if operation.location ~= url_or_err then error("WebDAV 备份位置已变化，请重试") end
+    return config, url_or_err
 end
+
+local function backup_connect(_operation)
+    if not saved() then return {status = "authorizationRequired"} end
+    return {status = "connected", session = "webdav"}
+end
+
+local function backup_disconnect(_operation)
+    return {status = "disconnected"}
+end
+
+local function backup_resolve_location(operation)
+    local config, url = with_session(operation)
+    if not config then return url end
+    if not resolve_directory(operation.transfer, config, url) then
+        return {status = "missingLocation"}
+    end
+    return {status = "location", id = url, displayName = config.directory}
+end
+
+local function backup_create_location(operation)
+    local config, url = with_session(operation)
+    if not config then return url end
+    create_directory(operation.transfer, config)
+    return {status = "location", id = url, displayName = config.directory}
+end
+
+local function backup_check_access(operation)
+    local config, url = with_location(operation)
+    if not config then return url end
+    return access(operation.transfer, config, url)
+end
+
+local function backup_list(operation)
+    local config, url = with_location(operation)
+    if not config then return url end
+    return list_page(operation.transfer, config, url, operation.cursor)
+end
+
+local function backup_publish(operation)
+    local config, url = with_location(operation)
+    if not config then return url end
+    return publish(operation.transfer, config, url, operation)
+end
+
+local function backup_retrieve(operation)
+    local config, url = with_location(operation)
+    if not config then return url end
+    local response = request(operation.transfer, config, "GET", url .. backup_name(operation.objectId), {
+        receive = {mode = "archive", offset = 0},
+    })
+    if not success(response) then error(status_error(response)) end
+    return {status = "retrieved"}
+end
+
+local settings_items = {{
+    id = form_key, type = "dialog", name = "WebDAV 连接", icon = "Cloud",
+    fields = {
+        {id = "endpoint", type = "input", name = "服务地址", required = true},
+        {id = "username", type = "input", name = "用户名", required = true},
+        {id = "password", type = "input", inputType = "password", name = "密码或应用专用密码", required = true},
+        {id = "directory", type = "input", name = "备份目录", required = true, default = "/"},
+    },
+    buttons = {
+        {id = "test", action = "test", name = "测试连接"},
+        {id = "save", action = "save", name = "保存"},
+    },
+}}
 
 local function settings_action(operation)
     local args = operation.data
@@ -360,9 +394,18 @@ return {
         package = "lime.storage.webdav",
         version = "1.0.1",
         description = "将 Lime 的 ZIP 快照保存到 WebDAV 目录。",
-        logo = "http://www.webdav.org/images/webdav-logo.jpg"
+        icon = "http://www.webdav.org/images/webdav-logo.jpg",
     },
     requires = {"http", "storage", "crypto", "json"},
-    capabilities = {backup = backup, createLocation = true},
-    actions = {list = settings, run = settings_action},
+    capabilities = {
+        connect = backup_connect,
+        disconnect = backup_disconnect,
+        resolveLocation = backup_resolve_location,
+        createLocation = backup_create_location,
+        checkAccess = backup_check_access,
+        list = backup_list,
+        publish = backup_publish,
+        retrieve = backup_retrieve,
+    },
+    actions = {items = settings_items, run = settings_action},
 }

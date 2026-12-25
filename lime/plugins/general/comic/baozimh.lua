@@ -21,44 +21,44 @@ local IMAGE_HEADERS = {
 
 -- 分类页筛选的站点取值；空字符串表示「全部」，不拼入查询。
 local REGION_OPTIONS = {
-    { field = "", label = "全部" },
-    { field = "cn", label = "國漫" },
-    { field = "jp", label = "日本" },
-    { field = "kr", label = "韓國" },
-    { field = "en", label = "歐美" },
+    { id = "", name = "全部" },
+    { id = "cn", name = "國漫" },
+    { id = "jp", name = "日本" },
+    { id = "kr", name = "韓國" },
+    { id = "en", name = "歐美" },
 }
 local STATE_OPTIONS = {
-    { field = "", label = "全部" },
-    { field = "serial", label = "連載中" },
-    { field = "pub", label = "已完結" },
+    { id = "", name = "全部" },
+    { id = "serial", name = "連載中" },
+    { id = "pub", name = "已完結" },
 }
 local TYPE_OPTIONS = {
-    { field = "", label = "全部" },
-    { field = "lianai", label = "戀愛" },
-    { field = "chunai", label = "純愛" },
-    { field = "gufeng", label = "古風" },
-    { field = "yineng", label = "異能" },
-    { field = "xuanyi", label = "懸疑" },
-    { field = "juqing", label = "劇情" },
-    { field = "kehuan", label = "科幻" },
-    { field = "qihuan", label = "奇幻" },
-    { field = "xuanhuan", label = "玄幻" },
-    { field = "chuanyue", label = "穿越" },
-    { field = "mouxian", label = "冒險" },
-    { field = "tuili", label = "推理" },
-    { field = "wuxia", label = "武俠" },
-    { field = "gedou", label = "格鬥" },
-    { field = "zhanzheng", label = "戰爭" },
-    { field = "rexie", label = "熱血" },
-    { field = "gaoxiao", label = "搞笑" },
-    { field = "danuzhu", label = "大女主" },
-    { field = "dushi", label = "都市" },
-    { field = "zongcai", label = "總裁" },
-    { field = "hougong", label = "後宮" },
-    { field = "richang", label = "日常" },
-    { field = "hanman", label = "韓漫" },
-    { field = "shaonian", label = "少年" },
-    { field = "qita", label = "其它" },
+    { id = "", name = "全部" },
+    { id = "lianai", name = "戀愛" },
+    { id = "chunai", name = "純愛" },
+    { id = "gufeng", name = "古風" },
+    { id = "yineng", name = "異能" },
+    { id = "xuanyi", name = "懸疑" },
+    { id = "juqing", name = "劇情" },
+    { id = "kehuan", name = "科幻" },
+    { id = "qihuan", name = "奇幻" },
+    { id = "xuanhuan", name = "玄幻" },
+    { id = "chuanyue", name = "穿越" },
+    { id = "mouxian", name = "冒險" },
+    { id = "tuili", name = "推理" },
+    { id = "wuxia", name = "武俠" },
+    { id = "gedou", name = "格鬥" },
+    { id = "zhanzheng", name = "戰爭" },
+    { id = "rexie", name = "熱血" },
+    { id = "gaoxiao", name = "搞笑" },
+    { id = "danuzhu", name = "大女主" },
+    { id = "dushi", name = "都市" },
+    { id = "zongcai", name = "總裁" },
+    { id = "hougong", name = "後宮" },
+    { id = "richang", name = "日常" },
+    { id = "hanman", name = "韓漫" },
+    { id = "shaonian", name = "少年" },
+    { id = "qita", name = "其它" },
 }
 
 -- =====================================================================
@@ -240,9 +240,9 @@ local function buildItem(name, author, url, coverUrl, tags)
         url = url,
         cover = coverUrl ~= nil and coverUrl ~= "" and { url = coverUrl } or nil,
         intro = "",
-        latestChapter = "",
-        chapterCount = 0,
-        contentCount = 0,
+        latest = "",
+        count = 0, -- 总话数
+        size = 0, -- 总页数
         tags = tags or {},
     }
 end
@@ -392,16 +392,16 @@ local function resourceInfo(resourceUrl)
         tags
     )
     item.intro = selectText(doc, ".comics-detail__desc")
-    item.latestChapter = trim(latestChapter)
-    if latestUpdateTime then item.latestUpdateTime = latestUpdateTime end
+    item.latest = trim(latestChapter)
+    if latestUpdateTime then item.updatedAt = latestUpdateTime end
     -- 与目录同源口径：双区时只计目录区去重后章节数，避免预览区重复计数。
-    item.chapterCount = #chapterEntries(html)
-    -- 状态走结构化 publicationStatus（详情页在「作者」下渲染），不再经 meta 展示。
+    item.count = #chapterEntries(html) -- 总话数
+    -- 状态走结构化 status（详情页在「作者」下渲染），不再经 meta 展示。
     local status = trim(metaContent(html, "og:novel:status"))
     if status == "連載中" or status == "連載" or status == "连载中" or status == "连载" then
-        item.publicationStatus = 2
+        item.status = 2
     elseif status == "已完結" or status == "完結" or status == "已完结" or status == "完结" then
-        item.publicationStatus = 4
+        item.status = 4
     end
     return item
 end
@@ -440,12 +440,8 @@ local function chapterContent(request)
             seen[url] = true
             blocks[#blocks + 1] = {
                 id = "image-" .. tostring(#blocks + 1),
-                type = "image",
-                source = {
-                    id = "image-source-" .. tostring(#blocks + 1),
-                    url = url,
-                    headers = IMAGE_HEADERS,
-                },
+                url = url,
+                headers = IMAGE_HEADERS,
             }
         end
     end
@@ -455,16 +451,11 @@ local function chapterContent(request)
     return { blocks = blocks }
 end
 
-local function exploreSchema()
-    return {
-        paginationMode = "page",
-        filters = {
-            { field = "region", label = "地區", type = "single", default = "", options = REGION_OPTIONS },
-            { field = "state", label = "狀態", type = "single", default = "", options = STATE_OPTIONS },
-            { field = "category", label = "分類", type = "single", default = "", options = TYPE_OPTIONS },
-        },
-    }
-end
+local EXPLORE_FILTERS = {
+    { id = "region", name = "地區", type = "single", default = "", options = REGION_OPTIONS },
+    { id = "state", name = "狀態", type = "single", default = "", options = STATE_OPTIONS },
+    { id = "category", name = "分類", type = "single", default = "", options = TYPE_OPTIONS },
+}
 
 --- 站点搜索一次返回全部结果，不支持分页；第 2 页起返回空。
 local function search(query)
@@ -505,35 +496,6 @@ local function listResourceChapters(request)
     return chapterList(request.resource.url)
 end
 
--- =====================================================================
--- 冒烟检测
--- =====================================================================
-
-local function test()
-    local results = {}
-    local function run(entry, fn)
-        local value = fn()
-        results[#results + 1] = { entry = entry, status = "passed", message = "可用" }
-        return value
-    end
-
-    local records = run("search", function()
-        local value = search({ keyword = "妖神記", page = 1 }).records
-        if #value == 0 then error("搜索无结果") end
-        return value
-    end)
-    local info = run("resourceInfo", function() return resourceInfo(records[1].url) end)
-    local catalog = run("chapterList", function() return chapterList(info.url) end)
-    if not catalog.chapters or not catalog.chapters[1] then
-        error("目录没有可检测的章节")
-    end
-    run("chapterContent", function()
-        return chapterContent({ resource = { url = info.url }, chapter = catalog.chapters[1] })
-    end)
-    run("explore", exploreSchema)
-    return results
-end
-
 return {
     kind = "Comic",
     apiVersion = 1,
@@ -544,18 +506,25 @@ return {
         author = "ai",
         description = "包子漫畫（BAOZIMH）漫画源，支持搜索、分类发现、详情、章节与图片阅读。",
         homepage = "https://www.baozimh.com",
-        logo = "https://static-tw.baozimh.com/static/bzmh/img/apple-icon-57x57.png",
+        icon = "https://static-tw.baozimh.com/static/bzmh/img/apple-icon-57x57.png",
     },
     requires = { "crypto", "dom", "http", "json", "text", "time" },
 
     capabilities = {
-        searchPaginationMode = "none",
-        search = search,
-        resourceInfo = describeResource,
-        chapterList = listResourceChapters,
-        chapterContent = chapterContent,
-        explore = browse,
-        exploreSchema = exploreSchema,
+        search = {
+            pagination = "none",
+            run = search,
+        },
+        resource = describeResource,
+        chapters = listResourceChapters,
+        content = chapterContent,
+        explore = {
+            pagination = "page",
+            filters = EXPLORE_FILTERS,
+            run = browse,
+        },
     },
-    test = test,
+    test = {
+        search = { keyword = "妖神記" },
+    },
 }

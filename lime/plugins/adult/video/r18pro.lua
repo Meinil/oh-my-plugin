@@ -29,11 +29,11 @@ local SUB_LABELS = {
     ["韓国語音声"] = "韓国語",
 }
 local FALLBACK_SUBCATEGORIES = {
-    { field = "sub__1028", label = "字幕" },
-    { field = "sub__1030", label = "中文" },
-    { field = "sub__1032", label = "日語" },
-    { field = "sub__1041", label = "英文" },
-    { field = "sub__1043", label = "韓国語" },
+    { id = "sub__1028", name = "字幕" },
+    { id = "sub__1030", name = "中文" },
+    { id = "sub__1032", name = "日語" },
+    { id = "sub__1041", name = "英文" },
+    { id = "sub__1043", name = "韓国語" },
 }
 
 -- 认证成功后的自动重放由宿主完成；测试期间不弹出人工认证窗口。
@@ -207,7 +207,7 @@ local function categoryPath(sub, page)
 end
 
 local function subcategoryOptions(doc)
-    local options = { { field = "", label = "全部" } }
+    local options = { { id = "", name = "全部" } }
     local seen = { [""] = true }
     local select = doc and doc:select("select#sub_categories_") or nil
     if select then
@@ -217,15 +217,15 @@ local function subcategoryOptions(doc)
                 seen[value] = true
                 local label = cleanText(option:text())
                 options[#options + 1] = {
-                    field = value,
-                    label = SUB_LABELS[label] or (label ~= "" and label or value),
+                    id = value,
+                    name = SUB_LABELS[label] or (label ~= "" and label or value),
                 }
             end
         end
     end
     if #options == 1 then
         for _, item in ipairs(FALLBACK_SUBCATEGORIES) do
-            options[#options + 1] = { field = item.field, label = item.label }
+            options[#options + 1] = { id = item.id, name = item.name }
         end
     end
     return options
@@ -262,7 +262,7 @@ local function parseList(html)
                 author = author,
                 cover = coverSource(cover),
                 intro = intro ~= "" and intro or nil,
-                chapterCount = count,
+                count = count, -- 总集数
             }
         end
     end
@@ -365,10 +365,9 @@ local function resourceInfo(url)
         author = author,
         cover = coverSource(cover),
         intro = intro ~= "" and intro or nil,
-        latestChapter = latestChapter,
-        latestChapterUrl = latestChapterUrl,
-        chapterCount = #episodes > 0 and #episodes or 1,
-        latestUpdateTime = parsePublishTime(doc),
+        latest = latestChapter,
+        count = #episodes > 0 and #episodes or 1, -- 总集数
+        updatedAt = parsePublishTime(doc),
         tags = parseTags(doc),
     }
 end
@@ -435,7 +434,7 @@ local function chapterContent(request)
                     {
                         id = "r18pro-hls",
                         format = "hls",
-                        mimeType = "application/vnd.apple.mpegurl",
+                        mime = "application/vnd.apple.mpegurl",
                         url = source,
                         expiresAt = sourceExpiry(source),
                         headers = MEDIA_HEADERS,
@@ -456,7 +455,7 @@ local function search(query)
     return { records = parseList(body) }
 end
 
-local function exploreSchema()
+local function exploreFilters()
     local options
     local ok, html = pcall(httpGet, categoryPath("", 1))
     if ok then
@@ -465,11 +464,11 @@ local function exploreSchema()
         options = subcategoryOptions(nil)
     end
     return {
-        paginationMode = "page",
+        pagination = "page",
         filters = {
             {
-                field = "sub",
-                label = "子分类",
+                id = "sub",
+                name = "子分类",
                 type = "single",
                 default = "",
                 options = options,
@@ -488,106 +487,10 @@ local function browse(query)
     return { records = parseList(html) }
 end
 
-local function test()
-    allowLogin = false
-    local results = {}
-    local function add(entry, status, message)
-        results[#results + 1] = { entry = entry, status = status, message = message }
-    end
-    local function messageOf(value)
-        if type(value) == "table" and value.message and value.message ~= "" then return value.message end
-        return tostring(value)
-    end
-
-    local searchPage
-    local ok, value = pcall(search, { keyword = "asmr", page = 1 })
-    if ok and value and #value.records > 0 then
-        add("search", "passed", "可用")
-        searchPage = value
-    else
-        add("search", "failed", ok and "搜索无结果" or messageOf(value))
-    end
-
-    local records = searchPage and searchPage.records or {}
-    local info
-    if records[1] then
-        ok, value = pcall(resourceInfo, records[1].url)
-        if ok then
-            add("resourceInfo", "passed", "可用")
-            info = value
-        else
-            add("resourceInfo", "failed", messageOf(value))
-        end
-    else
-        add("resourceInfo", "failed", "缺少可检测资源")
-    end
-
-    local catalog
-    local catalogUrl = info and info.url or (records[1] and records[1].url)
-    if catalogUrl then
-        ok, value = pcall(chapterList, catalogUrl)
-        if ok and #value.chapters > 0 then
-            add("chapterList", "passed", "可用")
-            catalog = value
-        else
-            add("chapterList", "failed", ok and "目录为空" or messageOf(value))
-        end
-    else
-        add("chapterList", "failed", "缺少可检测资源")
-    end
-
-    local contentOk, contentError = false, "没有可播放章节"
-    if catalog and info then
-        local chapter = catalog.chapters[1]
-        local cok, cvalue = pcall(chapterContent, {
-            resource = { id = info.id, url = info.url },
-            chapter = chapter,
-        })
-        if cok then
-            contentOk = true
-        else
-            contentError = messageOf(cvalue)
-        end
-    end
-    if not contentOk then
-        for index = 2, math.min(#records, 6) do
-            local record = records[index]
-            local lok, list = pcall(chapterList, record.url)
-            if lok and #list.chapters > 0 then
-                local cok, cvalue = pcall(chapterContent, {
-                    resource = { id = record.id, url = record.url },
-                    chapter = list.chapters[1],
-                })
-                if cok then
-                    contentOk = true
-                    break
-                end
-                contentError = messageOf(cvalue)
-            end
-        end
-    end
-    if contentOk then
-        add("chapterContent", "passed", "可用")
-    else
-        local blocked = tostring(contentError):find("登录") ~= nil
-        add("chapterContent", blocked and "blocked" or "failed", blocked and "需要登录后播放" or contentError)
-    end
-
-    ok, value = pcall(browse, { filters = {}, page = 1 })
-    if ok and value and #value.records > 0 then
-        add("explore", "passed", "可用")
-    else
-        add("explore", "failed", ok and "发现列表为空" or messageOf(value))
-    end
-
-    allowLogin = true
-    return results
-end
-
 local function describeResource(request)
     local resource = request and request.resource or {}
     if not resource.id or not resource.url then
-        error({ code = 2001, message = "resourceInfo 缺少资源参数" })
+        error({ code = 2001, message = "resource 缺少资源参数" })
     end
     local record = resourceInfo(resource.url)
     record.id = resource.id
@@ -598,34 +501,32 @@ end
 local function listResourceChapters(request)
     local resource = request and request.resource or {}
     if not resource.url then
-        error({ code = 2001, message = "chapterList 缺少资源参数" })
+        error({ code = 2001, message = "chapters 缺少资源参数" })
     end
     return chapterList(resource.url)
 end
 
-local function settings()
-    return {
-        {
-            key = "login",
-            label = "登录 r18.pro",
-            type = "click",
-            icon = "LogIn",
-            description = "锁定内容需要站点账号；登录在受控浏览器中完成，插件不接触密码。",
-            actions = {
-                { field = "loginBtn", label = "登录", action = "loginBtn" },
-            },
+local SETTINGS_ITEMS = {
+    {
+        id = "login",
+        name = "登录 r18.pro",
+        type = "click",
+        icon = "LogIn",
+        description = "锁定内容需要站点账号；登录在受控浏览器中完成，插件不接触密码。",
+        buttons = {
+            { id = "loginBtn", name = "登录", action = "loginBtn" },
         },
-        {
-            key = "logout",
-            label = "退出登录",
-            type = "click",
-            icon = "LogOut",
-            actions = {
-                { field = "logoutBtn", label = "退出登录", action = "logoutBtn" },
-            },
+    },
+    {
+        id = "logout",
+        name = "退出登录",
+        type = "click",
+        icon = "LogOut",
+        buttons = {
+            { id = "logoutBtn", name = "退出登录", action = "logoutBtn" },
         },
-    }
-end
+    },
+}
 
 local function runSetting(request)
     local action = request and request.action or ""
@@ -649,21 +550,25 @@ return {
         author = "ai",
         description = "ASMR 视频 | r18.pro（登录后解锁全部内容）",
         homepage = BASE,
-        logo = BASE .. "/themes/youplay/img/icon.png",
+        icon = BASE .. "/themes/youplay/img/icon.png",
     },
     requires = { "browser", "crypto", "dom", "http", "time" },
 
     capabilities = {
         search = search,
-        resourceInfo = describeResource,
-        chapterList = listResourceChapters,
-        chapterContent = chapterContent,
-        explore = browse,
-        exploreSchema = exploreSchema,
+        resource = describeResource,
+        chapters = listResourceChapters,
+        content = chapterContent,
+        explore = {
+            filters = exploreFilters,
+            run = browse,
+        },
     },
-    test = test,
+    test = {
+        search = { keyword = "asmr" },
+    },
     actions = {
-        list = settings,
+        items = SETTINGS_ITEMS,
         run = runSetting,
     },
 }

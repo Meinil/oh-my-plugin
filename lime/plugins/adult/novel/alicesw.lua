@@ -12,48 +12,48 @@ local AGE_RECEIPT_LIFETIME = 365 * 24 * 60 * 60
 local HTTP_HEADERS = { ["User-Agent"] = "Lime" }
 
 local SECTIONS = {
-    { field = "home", label = "网站首页" },
-    { field = "rank", label = "排行榜单" },
-    { field = "latest", label = "最新连载" },
-    { field = "shelf", label = "书架收藏" },
+    { id = "home", name = "网站首页" },
+    { id = "rank", name = "排行榜单" },
+    { id = "latest", name = "最新连载" },
+    { id = "shelf", name = "书架收藏" },
 }
 local RANKS = {
-    { field = "18", label = "热度榜" },
-    { field = "19", label = "新书榜" },
-    { field = "20", label = "飙升榜" },
-    { field = "21", label = "收藏榜" },
+    { id = "18", name = "热度榜" },
+    { id = "19", name = "新书榜" },
+    { id = "20", name = "飙升榜" },
+    { id = "21", name = "收藏榜" },
 }
 local PERIODS = {
-    { field = "day", label = "日榜" },
-    { field = "week", label = "周榜" },
-    { field = "month", label = "月榜" },
+    { id = "day", name = "日榜" },
+    { id = "week", name = "周榜" },
+    { id = "month", name = "月榜" },
 }
 local CATEGORIES = {
-    { field = "all", label = "全部" },
-    { field = "17", label = "校园" }, { field = "18", label = "玄幻" },
-    { field = "19", label = "乡村" }, { field = "20", label = "都市" },
-    { field = "21", label = "乱伦" }, { field = "22", label = "武侠" },
-    { field = "23", label = "系统" }, { field = "24", label = "穿越" },
-    { field = "25", label = "科幻" }, { field = "27", label = "同人" },
-    { field = "28", label = "奇幻" }, { field = "26", label = "明星" },
-    { field = "7", label = "百合" }, { field = "4", label = "重口" },
-    { field = "5", label = "反差" }, { field = "3", label = "纯爱" },
-    { field = "8", label = "萝莉" }, { field = "9", label = "正太" },
-    { field = "10", label = "伪娘" }, { field = "6", label = "凌辱" },
-    { field = "11", label = "媚黑" }, { field = "12", label = "NTR" },
-    { field = "13", label = "熟女" }, { field = "16", label = "言情" },
-    { field = "15", label = "调教" }, { field = "30", label = "耽美" },
-    { field = "2", label = "堕落" }, { field = "29", label = "经典" },
-    { field = "14", label = "其他" },
+    { id = "all", name = "全部" },
+    { id = "17", name = "校园" }, { id = "18", name = "玄幻" },
+    { id = "19", name = "乡村" }, { id = "20", name = "都市" },
+    { id = "21", name = "乱伦" }, { id = "22", name = "武侠" },
+    { id = "23", name = "系统" }, { id = "24", name = "穿越" },
+    { id = "25", name = "科幻" }, { id = "27", name = "同人" },
+    { id = "28", name = "奇幻" }, { id = "26", name = "明星" },
+    { id = "7", name = "百合" }, { id = "4", name = "重口" },
+    { id = "5", name = "反差" }, { id = "3", name = "纯爱" },
+    { id = "8", name = "萝莉" }, { id = "9", name = "正太" },
+    { id = "10", name = "伪娘" }, { id = "6", name = "凌辱" },
+    { id = "11", name = "媚黑" }, { id = "12", name = "NTR" },
+    { id = "13", name = "熟女" }, { id = "16", name = "言情" },
+    { id = "15", name = "调教" }, { id = "30", name = "耽美" },
+    { id = "2", name = "堕落" }, { id = "29", name = "经典" },
+    { id = "14", name = "其他" },
 }
 local STATUSES = {
-    { field = "all", label = "全部" },
-    { field = "published", label = "连载中" },
-    { field = "completed", label = "已完结" },
+    { id = "all", name = "全部" },
+    { id = "published", name = "连载中" },
+    { id = "completed", name = "已完结" },
 }
 local SOURCES = {
-    { field = "all", label = "全部" },
-    { field = "original", label = "原创" },
+    { id = "all", name = "全部" },
+    { id = "original", name = "原创" },
 }
 local PUBLICATION_STATUS = { published = 2, serializing = 2, completed = 4 }
 
@@ -109,14 +109,14 @@ end
 
 local function queryValue(value, options, default)
     for _, option in ipairs(options) do
-        if value == option.field then return value end
+        if value == option.id then return value end
     end
     return default
 end
 
 local function rankPeriods(rank)
     if rank ~= "21" then return PERIODS, "week" end
-    return { PERIODS[1], PERIODS[2], PERIODS[3], { field = "total", label = "总榜" } }, "total"
+    return { PERIODS[1], PERIODS[2], PERIODS[3], { id = "total", name = "总榜" } }, "total"
 end
 
 local function addQuery(parts, key, value)
@@ -292,7 +292,7 @@ local function authenticatedResponse(origin, url, bookshelf)
 end
 
 local function shelfGroups(origin)
-    local options = {{ field = "all", label = "全部" }}
+    local options = {{ id = "all", name = "全部" }}
     local response = getWithSession(origin, origin .. "/api/v1/bookshelf/groups?" .. LOCALE)
     -- 用户应用书架筛选后才触发登录，登录后的书架结果会刷新筛选项。
     if response.status < 200 or response.status >= 300 then return options end
@@ -300,7 +300,7 @@ local function shelfGroups(origin)
         local id = positiveInteger(group.id)
         local name = trim(group.name)
         if id and name ~= "" then
-            options[#options + 1] = { field = tostring(id), label = name }
+            options[#options + 1] = { id = tostring(id), name = name }
         end
     end
     return options
@@ -339,10 +339,10 @@ local function bookRecord(book, origin)
         cover = cover and { url = cover } or nil,
         intro = trim(book.synopsis or book.summary),
         tags = tags,
-        contentCount = math.tointeger(book.word_count or book.total_words),
-        chapterCount = math.tointeger(book.chapter_count or book.total_chapters),
-        latestUpdateTime = timestamp(book.last_chapter_at or book.last_chapter_updated_at),
-        publicationStatus = publicationStatus,
+        size = math.tointeger(book.word_count or book.total_words), -- 总字数
+        count = math.tointeger(book.chapter_count or book.total_chapters), -- 总章节数
+        updatedAt = timestamp(book.last_chapter_at or book.last_chapter_updated_at),
+        status = publicationStatus,
     }
 end
 
@@ -451,11 +451,11 @@ local function search(query)
     return searchBooks(siteOrigin(), positiveInteger(query.page) or 1, keyword)
 end
 
-local function exploreSchema(query)
+local function exploreFilters(query)
     local filters = query.filters or {}
     local section = queryValue(filters.section, SECTIONS, "home")
     local schema = {{
-        field = "section", label = "栏目", type = "single",
+        id = "section", name = "栏目", type = "single",
         default = "home", options = SECTIONS, reloadOnChange = true,
     }}
     local resolved
@@ -463,29 +463,29 @@ local function exploreSchema(query)
         local rank = queryValue(filters.rank, RANKS, "18")
         local periods, default = rankPeriods(rank)
         schema[#schema + 1] = {
-            field = "rank", label = "榜单", type = "single",
+            id = "rank", name = "榜单", type = "single",
             default = "18", options = RANKS, reloadOnChange = true,
         }
         schema[#schema + 1] = {
-            field = "period", label = "周期", type = "single",
+            id = "period", name = "周期", type = "single",
             default = default, options = periods,
         }
         resolved = { rank = rank, period = queryValue(filters.period, periods, default) }
     elseif section == "latest" then
-        schema[#schema + 1] = { field = "status", label = "状态", type = "single", default = "all", options = STATUSES }
-        schema[#schema + 1] = { field = "source", label = "来源", type = "single", default = "all", options = SOURCES }
+        schema[#schema + 1] = { id = "status", name = "状态", type = "single", default = "all", options = STATUSES }
+        schema[#schema + 1] = { id = "source", name = "来源", type = "single", default = "all", options = SOURCES }
     elseif section == "shelf" then
         schema[#schema + 1] = {
-            field = "group", label = "分组", type = "single", default = "all", options = shelfGroups(siteOrigin()),
+            id = "group", name = "分组", type = "single", default = "all", options = shelfGroups(siteOrigin()),
         }
     end
     if section == "rank" or section == "latest" then
-        schema[#schema + 1] = { field = "category", label = "分类", type = "single", default = "all", options = CATEGORIES }
+        schema[#schema + 1] = { id = "category", name = "分类", type = "single", default = "all", options = CATEGORIES }
     end
     if section == "latest" or section == "shelf" then
-        schema[#schema + 1] = { field = "keyword", label = "搜索", type = "text", default = "" }
+        schema[#schema + 1] = { id = "keyword", name = "搜索", type = "text", default = "" }
     end
-    return { paginationMode = section ~= "home" and "page" or "none", filters = schema, resolvedFilters = resolved }
+    return { pagination = section ~= "home" and "page" or "none", filters = schema, resolvedFilters = resolved }
 end
 
 local function browse(query)
@@ -584,8 +584,8 @@ local function resourceInfo(request)
     local favorites = selectText(doc, 'div[class^="page_stats__"] span[title="加入书架人数"]')
     local reads = selectText(doc, 'div[class^="page_stats__"] span[title="阅读"]')
     local meta = {}
-    if favorites ~= "" then meta[#meta + 1] = { label = "收藏", field = favorites } end
-    if reads ~= "" then meta[#meta + 1] = { label = "阅读", field = reads } end
+    if favorites ~= "" then meta[#meta + 1] = { name = "收藏", value = favorites } end
+    if reads ~= "" then meta[#meta + 1] = { name = "阅读", value = reads } end
     if #meta > 0 then record.meta = meta end
     return record
 end
@@ -602,7 +602,7 @@ local function catalog(origin, book)
             local path = "/read/" .. chapterNo
             chapters[#chapters + 1] = {
                 id = SITES[1] .. path, url = origin .. path, name = name,
-                index = #chapters + 1, chapterUpdateTime = timestamp(item.published_at),
+                index = #chapters + 1, updatedAt = timestamp(item.published_at),
             }
         end
     end
@@ -643,7 +643,7 @@ local function chapterBlocks(origin, chapterNo, allowLogin)
             local imageUrl = absoluteUrl(attr(image, "src"), origin)
             if imageUrl then
                 local id = "image-" .. (#blocks + 1)
-                blocks[#blocks + 1] = { id = id, type = "image", source = { id = id, url = imageUrl } }
+                blocks[#blocks + 1] = { id = id, type = "image", url = imageUrl }
             end
         end
         for _, paragraph in ipairs(doc:selectAll("body > :not(script, style)")) do
@@ -675,14 +675,14 @@ end
 
 local function settings()
     local options = {}
-    for _, site in ipairs(SITES) do options[#options + 1] = { value = site, label = site:sub(9) } end
+    for _, site in ipairs(SITES) do options[#options + 1] = { id = site, name = site:sub(9) } end
     return {{
-        key = "site", label = "书源线路", type = "dialog", icon = "Settings",
-        fields = {{ field = "origin", label = "站点域名", type = "select", required = true, default = siteOrigin(), options = options }},
-        actions = {{ field = "save", label = "保存", action = "saveSite" }},
+        id = "site", name = "书源线路", type = "dialog", icon = "Settings",
+        fields = {{ id = "origin", name = "站点域名", type = "select", required = true, default = siteOrigin(), options = options }},
+        buttons = {{ id = "save", name = "保存", action = "saveSite" }},
     }, {
-        key = "login", label = "登录", type = "click", icon = "LogIn", persist = false,
-        actions = {{ field = "open", label = "登录", action = "openLogin" }},
+        id = "login", name = "登录", type = "click", icon = "LogIn", persist = false,
+        buttons = {{ id = "open", name = "登录", action = "openLogin" }},
     }}
 end
 
@@ -714,17 +714,17 @@ local function test()
         if not item then error({ code = 2007, message = "爱丽丝书屋搜索没有返回样本" }) end
         return item
     end)
-    local book = run("resourceInfo", function()
+    local book = run("resource", function()
         return detailBook(checkedBody(get(record.url)))
     end)
-    local firstChapter = run("chapterList", function()
+    local firstChapter = run("chapters", function()
         local chapter = catalog(origin, book).chapters[1]
         if not chapter then
             error({ code = 2007, message = "爱丽丝书屋检测样本没有章节" })
         end
         return chapter
     end)
-    run("chapterContent", function() chapterBlocks(origin, routedNumber(firstChapter.url, "read")) end)
+    run("content", function() chapterBlocks(origin, routedNumber(firstChapter.url, "read")) end)
     run("explore", function() home(origin) end)
     return results
 end
@@ -744,14 +744,16 @@ return {
 
     capabilities = {
         search = search,
-        resourceInfo = resourceInfo,
-        chapterList = chapterList,
-        chapterContent = chapterContent,
-        explore = browse,
-        exploreSchema = exploreSchema,
+        resource = resourceInfo,
+        chapters = chapterList,
+        content = chapterContent,
+        explore = {
+            filters = exploreFilters,
+            run = browse,
+        },
     },
     actions = {
-        list = settings,
+        items = settings,
         run = runSetting,
     },
     test = test,

@@ -183,10 +183,9 @@ local function songResourceOf(music, cacheName)
         author = music.artist ~= "" and music.artist or nil,
         cover = coverSource(music.artwork),
         intro = music.album ~= "" and music.album or nil,
-        audioKind = "track",
-        chapterCount = 1,
-        latestChapter = name,
-        latestChapterUrl = url,
+        mode = "single",
+        count = 1, -- 曲目/分集数
+        latest = name,
     }
 end
 
@@ -198,7 +197,7 @@ local function chapterOf(music, index, occurrence)
         url = track.url,
         index = index,
         cover = track.cover,
-        track = track,
+        item = track,
     }
 end
 
@@ -330,8 +329,8 @@ local function playlistResourceOf(item)
         author = trim(item.uname) ~= "" and trim(item.uname) or nil,
         cover = coverSource(item.img),
         intro = nil,
-        audioKind = "collection",
-        chapterCount = validTotal(item.total),
+        mode = "collection",
+        count = validTotal(item.total), -- 曲目/分集数
     }
 end
 
@@ -416,7 +415,7 @@ local function getTopLists()
                     local url = rankUrl(id)
                     local name = decode(item.name)
                     items[#items + 1] = {
-                        id = url, url = url, audioKind = "collection",
+                        id = url, url = url, mode = "collection",
                         name = name ~= "" and name or ("榜单 " .. id),
                         cover = coverSource(item.pic5) or coverSource(item.pic2) or coverSource(item.pic),
                         intro = decode(item.intro),
@@ -427,7 +426,7 @@ local function getTopLists()
                 local key, label = trim(group.id), trim(decode(group.disname))
                 if key == "" then key = label end
                 if key == "" then key = "group" .. tostring(#result + 1) end
-                result[#result + 1] = { field = key, label = label ~= "" and label or key, records = items }
+                result[#result + 1] = { id = key, name = label ~= "" and label or key, records = items }
             end
         end
     end
@@ -548,10 +547,9 @@ local function resourceInfoForSong(musicId)
         author = info.artist ~= "" and info.artist or nil,
         cover = coverSource(info.artwork),
         intro = info.album ~= "" and info.album or nil,
-        audioKind = "track",
-        chapterCount = 1,
-        latestChapter = info.name,
-        latestChapterUrl = url,
+        mode = "single",
+        count = 1, -- 曲目/分集数
+        latest = info.name,
     }
 end
 
@@ -584,11 +582,10 @@ local function resourceInfoForAlbum(albumId)
         author = decode(data.artist) ~= "" and decode(data.artist) or nil,
         cover = coverSource(artwork),
         intro = info ~= "" and info or nil,
-        audioKind = "collection",
-        chapterCount = #list > 0 and #list or validTotal(data.songnum),
-        latestChapter = latestChapter,
-        latestChapterUrl = latestChapterUrl,
-        latestUpdateTime = published,
+        mode = "collection",
+        count = #list > 0 and #list or validTotal(data.songnum), -- 曲目/分集数
+        latest = latestChapter,
+        updatedAt = published,
     }
 end
 
@@ -604,8 +601,8 @@ local function resourceInfoForPlaylist(playlistId)
         author = trim(data.uname) ~= "" and trim(data.uname) or nil,
         cover = coverSource(data.pic),
         intro = intro ~= "" and intro or nil,
-        audioKind = "collection",
-        chapterCount = validTotal(data.total),
+        mode = "collection",
+        count = validTotal(data.total), -- 曲目/分集数
     }
 end
 
@@ -692,7 +689,7 @@ local function chapterContent(request)
             quality = quality,
             url = mediaUrl,
             format = "file",
-            mimeType = mimeTypeOf(mediaUrl),
+            mime = mimeTypeOf(mediaUrl),
         }
     end
     addSource("kuwo-low", "standard")
@@ -713,7 +710,7 @@ local function chapterContent(request)
     end
     if #cues > 0 then
         textTracks = {
-            { id = "lyrics", kind = "lyrics", label = "歌词", default = true, cues = cues },
+            { id = "lyrics", kind = "lyrics", name = "歌词", default = true, cues = cues },
         }
     end
 
@@ -741,10 +738,10 @@ local function boardGroups()
     if okTop and type(tops) == "table" then
         local bangGroups = {}
         for _, group in ipairs(tops) do
-            bangGroups[#bangGroups + 1] = { field = group.field, label = group.label }
+            bangGroups[#bangGroups + 1] = { id = group.id, name = group.name }
         end
         if #bangGroups > 0 then
-            groups[#groups + 1] = { field = "bang", label = "排行榜", children = bangGroups }
+            groups[#groups + 1] = { id = "bang", name = "排行榜", children = bangGroups }
         end
     end
 
@@ -754,8 +751,8 @@ local function boardGroups()
         for _, item in ipairs(items or {}) do
             if type(item) == "table" then
                 local built = build(item)
-                if built and not seen[built.field] then
-                    seen[built.field] = true
+                if built and not seen[built.id] then
+                    seen[built.id] = true
                     children[#children + 1] = built
                 end
             end
@@ -764,8 +761,8 @@ local function boardGroups()
     end
 
     local function tagLeaf(item, title)
-        local field = tostring(item.id) .. ":" .. tostring(item.digest)
-        return { field = field, label = title ~= "" and title or field }
+        local id = tostring(item.id) .. ":" .. tostring(item.digest)
+        return { id = id, name = title ~= "" and title or id }
     end
 
     local tagGroups = {}
@@ -785,7 +782,7 @@ local function boardGroups()
         return tagLeaf(item, trim(item.title))
     end)
     if #pinnedChildren > 0 then
-        tagGroups[#tagGroups + 1] = { field = "pinned", label = "置顶", children = pinnedChildren }
+        tagGroups[#tagGroups + 1] = { id = "pinned", name = "置顶", children = pinnedChildren }
     end
     if okTags then
         for _, group in ipairs(fetchedGroups or {}) do
@@ -798,15 +795,15 @@ local function boardGroups()
                 if key == "" then key = "group" .. tostring(#tagGroups + 1) end
                 local label = decode(group.name)
                 tagGroups[#tagGroups + 1] = {
-                    field = key,
-                    label = label ~= "" and label or key,
+                    id = key,
+                    name = label ~= "" and label or key,
                     children = children,
                 }
             end
         end
     end
     if #tagGroups > 0 then
-        groups[#groups + 1] = { field = "tag", label = "推荐歌单", children = tagGroups }
+        groups[#groups + 1] = { id = "tag", name = "推荐歌单", children = tagGroups }
     end
 
     return groups
@@ -814,8 +811,8 @@ end
 
 local function defaultBoardFor(groups)
     for _, group in ipairs(groups) do
-        if group.field == "bang" and group.children and group.children[1] then
-            return { "bang", group.children[1].field }
+        if group.id == "bang" and group.children and group.children[1] then
+            return { "bang", group.children[1].id }
         end
     end
     return { DEFAULT_BOARD[1], DEFAULT_BOARD[2], DEFAULT_BOARD[3] }
@@ -824,7 +821,7 @@ end
 -- 递归校验请求路径是否为已声明选项的叶子路径，无效时回退到默认榜单。
 local function validPathAt(nodes, path, depth)
     for _, node in ipairs(nodes or {}) do
-        if node.field == path[depth] then
+        if node.id == path[depth] then
             local children = node.children or {}
             if depth == #path then
                 if #children > 0 then return nil end
@@ -845,17 +842,17 @@ local function validBoardPath(groups, path)
     return validPathAt(groups, path, 1) or fallback
 end
 
-local function exploreSchema(query)
+local function exploreFilters(query)
     local groups = boardGroups()
     local requested = query and query.filters and query.filters.board or nil
     local resolved = validBoardPath(groups, requested)
     return {
-        paginationMode = resolved[1] == "tag" and resolved[3]:match(":10000$") and "page" or "none",
+        pagination = resolved[1] == "tag" and resolved[3]:match(":10000$") and "page" or "none",
         resolvedFilters = { board = resolved },
         filters = {
             {
-                field = "board",
-                label = "榜单/歌单",
+                id = "board",
+                name = "榜单/歌单",
                 type = "cascade",
                 reloadOnChange = true,
                 default = defaultBoardFor(groups),
@@ -873,7 +870,7 @@ local function explore(query)
     if path[1] == "bang" and #path == 2 then
         if page > 1 then return { records = {} } end
         for _, group in ipairs(getTopLists()) do
-            if group.field == path[2] then return { records = group.records } end
+            if group.id == path[2] then return { records = group.records } end
         end
     end
     if path[1] == "tag" and #path == 3 then
@@ -883,33 +880,6 @@ local function explore(query)
         end
     end
     error({ code = 2001, message = "不支持的榜单/歌单" })
-end
-
-local function test(request)
-    local results = {}
-    local function run(entry, fn)
-        local value = fn()
-        results[#results + 1] = { entry = entry, status = "passed", message = "可用" }
-        return value
-    end
-    local records = run("search", function()
-        local value = search({ keyword = "周杰伦", page = 1 }).records
-        if #value == 0 then error("搜索无结果") end
-        return value
-    end)
-    local info = run("resourceInfo", function() return resourceInfo(records[1].url) end)
-    local catalog = run("chapterList", function() return chapterList(info.url) end)
-    if not catalog.chapters or not catalog.chapters[1] then error("目录没有可检测的章节") end
-    run("chapterContent", function() return chapterContent({ resource = { url = info.url }, chapter = catalog.chapters[1] }) end)
-    local exploreOk, exploreValue = pcall(explore, { filters = { board = { "tag", "pinned", "1848:10000" } }, page = 1 })
-    if exploreOk and exploreValue.records and #exploreValue.records > 0 then
-        results[#results + 1] = { entry = "explore", status = "passed", message = "可用" }
-    else
-        local message = "发现列表为空"
-        if not exploreOk and type(exploreValue) == "table" and exploreValue.message then message = exploreValue.message end
-        results[#results + 1] = { entry = "explore", status = "failed", message = message }
-    end
-    return results
 end
 
 -- 资源身份由来源明确提供，此来源使用规范地址作为稳定 id。
@@ -927,7 +897,7 @@ end
 local function describeResource(request)
     local resource = (request and request.resource) or {}
     if not resource.id or not resource.url then
-        error({ code = 2001, message = "resourceInfo 缺少资源参数" })
+        error({ code = 2001, message = "resource 缺少资源参数" })
     end
     local kind = parseResourceUrl(resource.url)
     if not kind then error({ code = 2001, message = "无效的酷我资源地址" }) end
@@ -939,7 +909,7 @@ end
 local function listResourceChapters(request)
     local resource = (request and request.resource) or {}
     if not resource.url then
-        error({ code = 2001, message = "chapterList 缺少资源参数" })
+        error({ code = 2001, message = "chapters 缺少资源参数" })
     end
     return chapterList(resource.url, { routeId = request.routeId, resourceName = resource.name })
 end
@@ -954,17 +924,22 @@ return {
         author = "公众号:科技长青&元力菌",
         description = "酷我单曲、歌单、专辑与排行榜，含歌词",
         homepage = "https://www.kuwo.cn/",
-        logo = "https://h5s.kuwo.cn/www/kw-www/img/logo.ce08bf7.png",
+        icon = "https://h5s.kuwo.cn/www/kw-www/img/logo.ce08bf7.png",
     },
     requires = { "crypto", "http", "json", "storage", "time" },
 
     capabilities = {
         search = searchResources,
-        resourceInfo = describeResource,
-        chapterList = listResourceChapters,
-        chapterContent = chapterContent,
-        explore = explore,
-        exploreSchema = exploreSchema,
+        resource = describeResource,
+        chapters = listResourceChapters,
+        content = chapterContent,
+        explore = {
+            filters = exploreFilters,
+            run = explore,
+        },
     },
-    test = test,
+    test = {
+        search = { keyword = "周杰伦" },
+        explore = { filters = { board = { "tag", "pinned", "1848:10000" } } },
+    },
 }

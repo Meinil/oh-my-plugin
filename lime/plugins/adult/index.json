@@ -7,37 +7,42 @@
     {
       "name": "japaneseasmr",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/audio/japaneseasmr.lua",
-      "hash": "34a05da29749c56a9f43565b219f5ae322e98a2ea29c50b31700b0afd142e853"
+      "hash": "7dd220aee90f75d94b3b98414adff12058b367274ffe6246dee47dc256db352a"
     },
     {
       "name": "r18.pro 音频",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/audio/r18pro.lua",
-      "hash": "6b5fd2e33fce5ee3f0876656074894e2a9c8ffc24c145b71c7228194ee71e22d"
+      "hash": "268361182298d1e794fceeb2d35fe67c5df9bcdeec8b4df784a9c44cb147c661"
     },
     {
       "name": "Picacg",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/comic/picacg.lua",
-      "hash": "2c10eadfcf29c0c314d10ebf84dbf8aa6c024f40fbf2fb8099c12d036ffdaa2d"
+      "hash": "97a82cf27fa5bc7907597e2fcbdedea16d434f5e074c3a1d2463559cd65760c7"
     },
     {
       "name": "爱丽丝书屋",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/novel/alicesw.lua",
-      "hash": "92f15670cecf291fa7779bbca816d59d09d1d66053d5f2851cad89377a62a68d"
+      "hash": "58e34eb791b7a5ff210bd8437f83c19c1574dff5d554a490025aa856b4a350a4"
     },
     {
       "name": "Jable TV",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/video/jable.lua",
-      "hash": "5819496baa9311948eb48bdc79a657adddbd3c14d2986ffac5e3bd681decc612"
+      "hash": "4539381b410448880c1925b01fdb5ddc3e4bbd0653c0b09573cb3ddfcb5e8195"
     },
     {
       "name": "r18.pro 视频",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/video/r18pro.lua",
-      "hash": "fb77090eb2d7ca6e3d5c29e7e49e64b14d77fb0801b3f96612929dad35bff151"
+      "hash": "e4e40a36d49951b801a6f3bf11f3431b51f1d24f0ca0e3e71d371e66dd318508"
     },
     {
       "name": "黄果短剧",
       "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/video/huangguo.lua",
-      "hash": "75e6f55b9034c25e6bfab9e6e4a7a2855716180a8bd48889b9266f3f27a3b44d"
+      "hash": "99bb1131fcb8cf4534da6a1b37123ebc6079f3ca6d9d19ace5796f548667f150"
+    },
+    {
+      "name": "Hanime1",
+      "sourceUrl": "https://raw.githubusercontent.com/Meinil/oh-my-plugin/refs/heads/main/lime/plugins/adult/video/hanime1.lua",
+      "hash": "c9045320939b1a7a00724b8c127af6e58a1d43d1447cc89af8b25db264d50448"
     }
   ]
 }

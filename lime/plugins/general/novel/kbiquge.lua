@@ -33,11 +33,11 @@ local CATEGORIES = {
     { field = "wanbenxiaoshuo",   path = "/wanbenxiaoshuo/", singlePage = true, label = "完本小说" },
 }
 
--- 筛选选项只向宿主暴露 field/label，内部路由不进入契约。
+-- 筛选选项只向宿主暴露 id/name，内部路由不进入契约。
 local CATEGORY_OPTIONS = {}
 local CATEGORY_BY_FIELD = {}
 for _, category in ipairs(CATEGORIES) do
-    CATEGORY_OPTIONS[#CATEGORY_OPTIONS + 1] = { field = category.field, label = category.label }
+    CATEGORY_OPTIONS[#CATEGORY_OPTIONS + 1] = { id = category.field, name = category.label }
     CATEGORY_BY_FIELD[category.field] = category
 end
 
@@ -170,13 +170,11 @@ local function buildBookItem(name, author, bookUrl, coverUrl, lastChapter, opts)
         url = bookUrl,
         cover = coverUrl ~= nil and coverUrl ~= "" and { url = coverUrl } or nil,
         intro = opts.intro or "",
-        latestChapter = trim(lastChapter),
-        latestChapterUrl = opts.latestChapterUrl or "",
-        kind = opts.kind or "",
-        chapterCount = opts.chapterCount or 0,
-        contentCount = opts.contentCount or 0,
-        publicationStatus = opts.publicationStatus,
-        latestUpdateTime = opts.latestUpdateTime,
+        latest = trim(lastChapter),
+        count = opts.count or 0, -- 总章节数
+        size = opts.size or 0, -- 总字数
+        status = opts.status,
+        updatedAt = opts.updatedAt,
     }
 end
 
@@ -298,9 +296,7 @@ local function parseBookRow(liEl, opts, now)
     end
 
     return buildBookItem(name, author, url, "", latestChapter, {
-        kind = kind,
-        latestChapterUrl = latestChapterUrl,
-        latestUpdateTime = latestUpdateTime,
+        updatedAt = latestUpdateTime,
     })
 end
 
@@ -347,7 +343,7 @@ local function parseSpecialPage(html)
             for _, liEl in ipairs(items) do
                 local record = parseBookRow(liEl, { kind = kind, withDate = true }, now)
                 if record then
-                    local timestamp = record.latestUpdateTime or 0
+                    local timestamp = record.updatedAt or 0
                     local existing = byUrl[record.url]
                     if not existing then
                         sequence = sequence + 1
@@ -438,9 +434,8 @@ local function resourceInfo(bookUrl)
         info.lastChapter,
         {
             intro = info.intro,
-            kind = info.kind ~= "" and info.kind or "小说",
-            publicationStatus = publicationStatusOf(info.status),
-            latestUpdateTime = info.latestUpdateTime,
+            status = publicationStatusOf(info.status),
+            updatedAt = info.latestUpdateTime,
         }
     )
 end
@@ -499,7 +494,6 @@ local function chapterContent(request)
     for index, text in ipairs(paragraphs) do
         blocks[#blocks + 1] = {
             id = "text-" .. index,
-            type = "text",
             text = text,
         }
     end
@@ -511,14 +505,14 @@ local function selectedCategory(filters)
     return CATEGORY_BY_FIELD[field] or CATEGORIES[1]
 end
 
-local function exploreSchema(request)
+local function exploreFilters(request)
     local category = selectedCategory(type(request) == "table" and request.filters or nil)
     return {
-        paginationMode = category.singlePage and "none" or "page",
+        pagination = category.singlePage and "none" or "page",
         filters = {
             {
-                field = "category",
-                label = "分类",
+                id = "category",
+                name = "分类",
                 type = "single",
                 default = CATEGORIES[1].field,
                 reloadOnChange = true,
@@ -571,10 +565,10 @@ end
 -- =====================================================================
 
 local LOGIN_COOKIE_OPTIONS = {
-    { value = "0", label = "浏览器进程" },
-    { value = "1440", label = "保存一天" },
-    { value = "43200", label = "保存一月" },
-    { value = "525600", label = "保存一年" },
+    { id = "0", name = "浏览器进程" },
+    { id = "1440", name = "保存一天" },
+    { id = "43200", name = "保存一月" },
+    { id = "525600", name = "保存一年" },
 }
 
 local function postForm(url, path, fields)
@@ -636,50 +630,48 @@ local function registerAccount(data)
     if reason then error({ code = 2001, message = reason }) end
 end
 
-local function settingsList()
-    return {
-        {
-            key = "login",
-            label = "登录账号",
-            type = "dialog",
-            icon = "LogIn",
-            persist = false,
-            description = "登录笔趣阁账号；密码仅用于本次提交，不会保存。",
-            fields = {
-                { field = "username", label = "账号", type = "input", inputType = "text", required = true },
-                { field = "password", label = "密码", type = "input", inputType = "password", required = true },
-                {
-                    field = "usecookie",
-                    label = "登录有效期",
-                    type = "select",
-                    required = true,
-                    options = LOGIN_COOKIE_OPTIONS,
-                    default = "1440",
-                },
-            },
-            actions = {
-                { field = "loginBtn", label = "登录", action = "loginBtn" },
+local SETTINGS_ITEMS = {
+    {
+        id = "login",
+        name = "登录账号",
+        type = "dialog",
+        icon = "LogIn",
+        persist = false,
+        description = "登录笔趣阁账号；密码仅用于本次提交，不会保存。",
+        fields = {
+            { id = "username", name = "账号", type = "input", inputType = "text", required = true },
+            { id = "password", name = "密码", type = "input", inputType = "password", required = true },
+            {
+                id = "usecookie",
+                name = "登录有效期",
+                type = "select",
+                required = true,
+                options = LOGIN_COOKIE_OPTIONS,
+                default = "1440",
             },
         },
-        {
-            key = "register",
-            label = "注册账号",
-            type = "dialog",
-            icon = "UserPlus",
-            persist = false,
-            description = "在笔趣阁注册新账号；密码仅用于本次提交，不会保存。",
-            fields = {
-                { field = "username", label = "账号", type = "input", inputType = "text", required = true },
-                { field = "password", label = "密码", type = "input", inputType = "password", required = true },
-                { field = "repassword", label = "确认密码", type = "input", inputType = "password", required = true },
-                { field = "email", label = "邮箱", type = "input", inputType = "text", required = true },
-            },
-            actions = {
-                { field = "registerBtn", label = "注册", action = "registerBtn" },
-            },
+        buttons = {
+            { id = "loginBtn", name = "登录", action = "loginBtn" },
         },
-    }
-end
+    },
+    {
+        id = "register",
+        name = "注册账号",
+        type = "dialog",
+        icon = "UserPlus",
+        persist = false,
+        description = "在笔趣阁注册新账号；密码仅用于本次提交，不会保存。",
+        fields = {
+            { id = "username", name = "账号", type = "input", inputType = "text", required = true },
+            { id = "password", name = "密码", type = "input", inputType = "password", required = true },
+            { id = "repassword", name = "确认密码", type = "input", inputType = "password", required = true },
+            { id = "email", name = "邮箱", type = "input", inputType = "text", required = true },
+        },
+        buttons = {
+            { id = "registerBtn", name = "注册", action = "registerBtn" },
+        },
+    },
+}
 
 local function settingsAction(request)
     local action = type(request) == "table" and request.action or nil
@@ -695,49 +687,6 @@ local function settingsAction(request)
     error({ code = 2005, message = "不支持的设置操作" })
 end
 
--- =====================================================================
--- 冒烟检测
--- =====================================================================
-
-local function test()
-    local results = {}
-    local function run(entry, fn)
-        local value = fn()
-        results[#results + 1] = { entry = entry, status = "passed", message = "可用" }
-        return value
-    end
-
-    local records = run("search", function()
-        local value = search({ keyword = "小说", page = 1 }).records
-        if #value == 0 then error("搜索无结果") end
-        return value
-    end)
-    local info = run("resourceInfo", function() return resourceInfo(records[1].url) end)
-    local catalog = run("chapterList", function() return chapterList(info.url) end)
-    if not catalog.chapters or not catalog.chapters[1] then
-        error("目录没有可检测的章节")
-    end
-    run("chapterContent", function()
-        return chapterContent({ resource = { url = info.url }, chapter = catalog.chapters[1] })
-    end)
-    run("exploreSchema", function()
-        local schema = exploreSchema({ filters = { category = "paihangbang" } })
-        if schema.paginationMode ~= "none" then error("单页分类未关闭分页") end
-        if #schema.filters ~= 1 or #schema.filters[1].options ~= #CATEGORIES then
-            error("分类筛选选项数量不正确")
-        end
-        return schema
-    end)
-    run("explore", function()
-        local categoryPage = browse({ filters = { category = "xiuzhenxiaoshuo" }, page = 1 })
-        if #categoryPage.records == 0 then error("分类发现无结果") end
-        local page = browse({ filters = { category = "paihangbang" }, page = 1 })
-        if #page.records == 0 then error("发现无结果") end
-        return page
-    end)
-    return results
-end
-
 return {
     kind = "Novel",
     apiVersion = 1,
@@ -748,22 +697,29 @@ return {
         author = "ai",
         description = "笔趣阁 - 无弹窗书友最值得收藏的网络小说阅读网",
         homepage = "https://www.kbiquge.cc",
-        logo = "https://www.kbiquge.cc/favicon.ico",
+        icon = "https://www.kbiquge.cc/favicon.ico",
     },
     requires = { "crypto", "dom", "http", "text", "time" },
 
     capabilities = {
-        searchPaginationMode = "none",
-        search = search,
-        resourceInfo = describeResource,
-        chapterList = listResourceChapters,
-        chapterContent = chapterContent,
-        explore = browse,
-        exploreSchema = exploreSchema,
+        search = {
+            pagination = "none",
+            run = search,
+        },
+        resource = describeResource,
+        chapters = listResourceChapters,
+        content = chapterContent,
+        explore = {
+            filters = exploreFilters,
+            run = browse,
+        },
     },
     actions = {
-        list = settingsList,
+        items = SETTINGS_ITEMS,
         run = settingsAction,
     },
-    test = test,
+    test = {
+        search = { keyword = "小说" },
+        explore = { filters = { category = "xiuzhenxiaoshuo" } },
+    },
 }

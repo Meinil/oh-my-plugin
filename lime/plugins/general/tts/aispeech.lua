@@ -115,26 +115,6 @@ local function split_text(text)
     return chunks
 end
 
--- 只返回公开且稳定的音色标识与展示信息。
-local function voices(request)
-    local requested_language = request and request.language
-    local result = {}
-    for _, voice in ipairs(voice_rows) do
-        if not requested_language or requested_language == voice.language then
-            result[#result + 1] = voice
-        end
-    end
-    return result
-end
-
-local function is_mp3(data)
-    if type(data) ~= "string" then return false end
-    if data:sub(1, 3) == "ID3" then return true end
-    local first, second, third = data:byte(1, 3)
-    return #data >= 4 and first == 0xff and (second & 0xe0) == 0xe0
-        and (second & 0x06) ~= 0 and (third & 0xf0) ~= 0xf0
-end
-
 -- 服务端 speed 数值越大语速越慢；固定为默认值，避免与播放器倍速混用。
 local function synthesize(request)
     local text = request.text
@@ -150,6 +130,14 @@ local function synthesize(request)
         end
     end
     if not selected then error("声音或语言无效") end
+
+    local function is_mp3(data)
+        if type(data) ~= "string" then return false end
+        if data:sub(1, 3) == "ID3" then return true end
+        local first, second, third = data:byte(1, 3)
+        return #data >= 4 and first == 0xff and (second & 0xe0) == 0xe0
+            and (second & 0x06) ~= 0 and (third & 0xf0) ~= 0xf0
+    end
 
     local output = {}
     local size = 0
@@ -175,27 +163,7 @@ local function synthesize(request)
         output[#output + 1] = audio
     end
 
-    return { mimeType = "audio/mpeg", data = table.concat(output) }
-end
-
-local function test()
-    local chinese = voices({ language = "zh-CN" })
-    if #chinese == 0 then
-        return {
-            { entry = "voices", status = "failed", message = "未能读取思必驰中文音色" },
-            { entry = "synthesize", status = "blocked", message = "需要可用的中文音色" },
-        }
-    end
-    local ok, sound = pcall(synthesize, {
-        text = "这是一段语音试听。",
-        voiceId = chinese[1].id,
-        language = chinese[1].language,
-    })
-    local audio_ok = ok and is_mp3(sound.data)
-    return {
-        { entry = "voices", status = "passed", message = "读取到 " .. tostring(#voice_rows) .. " 个思必驰音色" },
-        { entry = "synthesize", status = audio_ok and "passed" or "failed", message = audio_ok and "收到思必驰 MP3 音频" or "思必驰合成失败" },
-    }
+    return { mime = "audio/mpeg", data = table.concat(output) }
 end
 
 return {
@@ -211,8 +179,14 @@ return {
     requires = { "http" },
 
     capabilities = {
-        voices = voices,
+        voices = voice_rows,
         synthesize = synthesize,
     },
-    test = test,
+    test = {
+        synthesize = {
+            text = "这是一段语音试听。",
+            voiceId = "linbafp_qingxin",
+            language = "zh-CN",
+        },
+    },
 }

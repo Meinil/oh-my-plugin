@@ -83,6 +83,11 @@ local voice_defs = {
     { "yue", "Cantonese", "yue-CN" },
 }
 
+local voice_rows = {}
+for _, voice in ipairs(voice_defs) do
+    voice_rows[#voice_rows + 1] = { id = voice[1], name = voice[2], language = voice[3] }
+end
+
 local punctuation = {
     ["."] = true, [","] = true, [":"] = true, ["!"] = true, ["?"] = true,
     ["。"] = true, ["，"] = true, ["："] = true, ["！"] = true, ["？"] = true,
@@ -203,17 +208,6 @@ local function request_part(request, text, remaining)
     return audio_from_response(response:text(), remaining)
 end
 
-local function voices(request)
-    request = request or {}
-    local result = {}
-    for _, voice in ipairs(voice_defs) do
-        if not request.language or request.language == voice[3] then
-            result[#result + 1] = { id = voice[1], name = voice[2], language = voice[3] }
-        end
-    end
-    return result
-end
-
 local function synthesize(request)
     local parts = split_text(request.text)
     local output, size = {}, 0
@@ -223,22 +217,7 @@ local function synthesize(request)
         size = size + #audio
     end
     if size == 0 then error("Google 翻译未返回音频") end
-    return { mimeType = "audio/mpeg", data = table.concat(output) }
-end
-
-local function test()
-    local ok, rows = pcall(voices, { language = "zh-CN" })
-    if not ok or #rows == 0 then
-        return {
-            { entry = "voices", status = "failed", message = "未能读取 Google 翻译中文音色" },
-            { entry = "synthesize", status = "blocked", message = "需要可用的中文音色" },
-        }
-    end
-    local spoke = pcall(synthesize, { text = "这是一段语音试听。", voiceId = "zh-CN", language = "zh-CN" })
-    return {
-        { entry = "voices", status = "passed", message = "读取到 Google 翻译中文音色" },
-        { entry = "synthesize", status = spoke and "passed" or "failed", message = spoke and "收到 Google 翻译合成音频" or "Google 翻译合成失败" },
-    }
+    return { mime = "audio/mpeg", data = table.concat(output) }
 end
 
 return {
@@ -250,13 +229,19 @@ return {
         version = "0.1.0",
         author = "ai",
         description = "使用 Google 翻译匿名语音接口逐段合成",
-        logo = "https://www.gstatic.com/images/branding/product/2x/translate_24dp.png",
+        icon = "https://www.gstatic.com/images/branding/product/2x/translate_24dp.png",
     },
     requires = { "http", "json", "crypto" },
 
     capabilities = {
-        voices = voices,
+        voices = voice_rows,
         synthesize = synthesize,
     },
-    test = test,
+    test = {
+        synthesize = {
+            text = "这是一段语音试听。",
+            voiceId = "zh-CN",
+            language = "zh-CN",
+        },
+    },
 }

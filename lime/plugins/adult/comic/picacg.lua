@@ -12,18 +12,18 @@ local CATEGORIES = {
 }
 
 local SORT_OPTIONS = {
-    { field = "dd", label = "新到旧" },
-    { field = "da", label = "旧到新" },
-    { field = "ld", label = "最多喜欢" },
-    { field = "vd", label = "最多推荐" },
+    { id = "dd", name = "新到旧" },
+    { id = "da", name = "旧到新" },
+    { id = "ld", name = "最多喜欢" },
+    { id = "vd", name = "最多推荐" },
 }
 
 local SOURCE_OPTIONS = {
-    { field = "latest", label = "最新" },
-    { field = "random", label = "随机" },
-    { field = "H24", label = "日榜" },
-    { field = "D7", label = "周榜" },
-    { field = "D30", label = "月榜" },
+    { id = "latest", name = "最新" },
+    { id = "random", name = "随机" },
+    { id = "H24", name = "日榜" },
+    { id = "D7", name = "周榜" },
+    { id = "D30", name = "月榜" },
 }
 
 local seeded = false
@@ -201,23 +201,23 @@ local function comicToResource(comic)
         url = tostring(comic._id or ""),
         cover = trim(imageUrl(comic.thumb)) ~= "" and { url = imageUrl(comic.thumb) } or nil,
         intro = trim(comic.description),
-        latestChapter = "",
-        latestUpdateTime = parseIsoTimestamp(comic.updated_at),
-        chapterCount = tonumber(comic.epsCount or 0) or 0,
-        contentCount = tonumber(comic.pagesCount or 0) or 0,
+        latest = "",
+        updatedAt = parseIsoTimestamp(comic.updated_at),
+        count = tonumber(comic.epsCount or 0) or 0, -- 总话数
+        size = tonumber(comic.pagesCount or 0) or 0, -- 总页数
         -- 接口 comic.finished 布尔字段（列表与详情同源）：true=4 已完结、false=2 连载中。
-        publicationStatus = type(comic.finished) == "boolean" and (comic.finished and 4 or 2) or nil,
+        status = type(comic.finished) == "boolean" and (comic.finished and 4 or 2) or nil,
         tags = tags,
         meta = {
             {
-                label = "汉化组",
-                field = chineseTeam
+                name = "汉化组",
+                value = chineseTeam,
             },
             {
-                label = "上传者",
-                field = uploaderName
-            }
-        }
+                name = "上传者",
+                value = uploaderName,
+            },
+        },
     }
 end
 
@@ -339,21 +339,21 @@ end
 
 
 --- 发现页筛选声明。
-local function exploreSchema(query)
+local function exploreFilters(query)
     local filters = query and query.filters or {}
     local source = filters.source or "latest"
     local hasCategory = filters.category and filters.category ~= ""
-    local paginationMode = (hasCategory or source == "latest") and "page" or "none"
+    local pagination = (hasCategory or source == "latest") and "page" or "none"
     local categoryOptions = {}
     for _, category in ipairs(CATEGORIES) do
-        categoryOptions[#categoryOptions + 1] = { field = category, label = category }
+        categoryOptions[#categoryOptions + 1] = { id = category, name = category }
     end
     return {
-        paginationMode = paginationMode,
+        pagination = pagination,
         filters = {
-            { field = "source", label = "来源", type = "single", default = "latest", options = SOURCE_OPTIONS, reloadOnChange = true },
-            { field = "category", label = "分类", type = "single", options = categoryOptions, reloadOnChange = true },
-            { field = "sort", label = "排序", type = "single", options = SORT_OPTIONS, default = SORT_OPTIONS[1].field },
+            { id = "source", name = "来源", type = "single", default = "latest", options = SOURCE_OPTIONS, reloadOnChange = true },
+            { id = "category", name = "分类", type = "single", options = categoryOptions, reloadOnChange = true },
+            { id = "sort", name = "排序", type = "single", options = SORT_OPTIONS, default = SORT_OPTIONS[1].id },
         },
     }
 end
@@ -430,7 +430,7 @@ local function resourceInfo(url)
     local item = comicToResource(comic)
     item.url = id
     item.intro = trim(comic.description)
-    item.latestChapter = ""
+    item.latest = ""
     return item
 end
 
@@ -493,14 +493,10 @@ local function chapterContent(request)
             if img ~= "" then
                 blocks[#blocks + 1] = {
                     id = "image-" .. tostring(#blocks + 1),
-                    type = "image",
-                    source = {
-                        id = "image-source-" .. tostring(#blocks + 1),
-                        url = img,
-                        headers = {
-                            ["User-Agent"] = USER_AGENT,
-                            ["Accept"] = "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
-                        },
+                    url = img,
+                    headers = {
+                        ["User-Agent"] = USER_AGENT,
+                        ["Accept"] = "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
                     },
                 }
             end
@@ -513,144 +509,126 @@ local function chapterContent(request)
     return { blocks = blocks }
 end
 
-local settings
-
-local function test(request)
-    local results, records, info, catalog = {}, nil, nil, nil
-    local function run(entry, fn)
-        local value = fn()
-        results[#results + 1] = { entry = entry, status = "passed", message = "可用" }
-        return value
-    end
-    records = run("search", function() local value = search({ keyword = "comic", page = 1 }).records; if #value == 0 then error("搜索无结果") end; return value end)
-    info = run("resourceInfo", function() return resourceInfo(records[1].url) end)
-    catalog = run("chapterList", function() return chapterList(info.url) end)
-    if not catalog.chapters or not catalog.chapters[1] then error("目录没有可检测的章节") end
-    run("chapterContent", function() return chapterContent({ resource = { url = info.url }, chapter = catalog.chapters[1] }) end)
-    run("explore", exploreSchema)
-    return results
-end
-
 --- 设置菜单。
-settings = function()
+local function settings()
     local hasToken = lime.storage.get("token") ~= nil
     return {
         {
-            label = "登录",
-            key = "login",
+            name = "登录",
+            id = "login",
             type = "dialog",
             icon = "LogIn",
             visible = not hasToken,
             fields = {
-                { field = "username", label = "邮箱", required = true, type = "input", inputType = "text" },
-                { field = "password", label = "密码", required = true, type = "input", inputType = "password" },
-                { field = "baseUrl", label = "API 地址", required = false, type = "input", inputType = "text", default = DEFAULT_BASE_URL },
+                { id = "username", name = "邮箱", required = true, type = "input", inputType = "text" },
+                { id = "password", name = "密码", required = true, type = "input", inputType = "password" },
+                { id = "baseUrl", name = "API 地址", required = false, type = "input", inputType = "text", default = DEFAULT_BASE_URL },
             },
-            actions = {
-                { field = "loginBtn", label = "登录", action = "loginBtn" },
+            buttons = {
+                { id = "loginBtn", name = "登录", action = "loginBtn" },
             },
         },
         {
-            label = "请求设置",
-            key = "request",
+            name = "请求设置",
+            id = "request",
             type = "dialog",
             icon = "Settings2",
             fields = {
                 {
-                    field = "imageQuality",
-                    label = "图片质量",
+                    id = "imageQuality",
+                    name = "图片质量",
                     required = true,
                     type = "select",
                     options = {
-                        { value = "original", label = "original" },
-                        { value = "medium", label = "medium" },
-                        { value = "low", label = "low" },
+                        { id = "original", name = "original" },
+                        { id = "medium", name = "medium" },
+                        { id = "low", name = "low" },
                     },
                     default = "medium",
                 },
                 {
-                    field = "appChannel",
-                    label = "App Channel",
+                    id = "appChannel",
+                    name = "App Channel",
                     required = true,
                     type = "select",
                     options = {
-                        { value = "1", label = "1" },
-                        { value = "2", label = "2" },
-                        { value = "3", label = "3" },
+                        { id = "1", name = "1" },
+                        { id = "2", name = "2" },
+                        { id = "3", name = "3" },
                     },
                     default = "3",
                 },
             },
-            actions = {
-                { field = "saveRequestSettings", label = "保存", action = "saveRequestSettings" },
+            buttons = {
+                { id = "saveRequestSettings", name = "保存", action = "saveRequestSettings" },
             },
         },
         {
-            label = "注册账号",
-            key = "register",
+            name = "注册账号",
+            id = "register",
             type = "dialog",
             icon = "UserPlus",
             visible = not hasToken,
             fields = {
-                { field = "username", label = "用户名(字母+数字)", required = true, type = "input", inputType = "text" },
-                { field = "nickname", label = "昵称(2–50 字符)", required = true, type = "input", inputType = "text" },
-                { field = "password", label = "密码(至少 8 位)", required = true, type = "input", inputType = "password" },
+                { id = "username", name = "用户名(字母+数字)", required = true, type = "input", inputType = "text" },
+                { id = "nickname", name = "昵称(2–50 字符)", required = true, type = "input", inputType = "text" },
+                { id = "password", name = "密码(至少 8 位)", required = true, type = "input", inputType = "password" },
                 {
-                    field = "gender",
-                    label = "性别",
+                    id = "gender",
+                    name = "性别",
                     required = true,
                     type = "radio",
                     options = {
-                        { value = "m", label = "男" },
-                        { value = "f", label = "女" },
-                        { value = "bot", label = "机器人" },
+                        { id = "m", name = "男" },
+                        { id = "f", name = "女" },
+                        { id = "bot", name = "机器人" },
                     },
                     default = "m",
                 },
-                { field = "birthday", label = "生日", required = true, type = "date", default = "2000-01-01" },
-                { field = "question1", label = "安全问题 1", required = true, type = "input", inputType = "text" },
-                { field = "answer1", label = "答案 1", required = true, type = "input", inputType = "text" },
-                { field = "question2", label = "安全问题 2", required = true, type = "input", inputType = "text" },
-                { field = "answer2", label = "答案 2", required = true, type = "input", inputType = "text" },
-                { field = "question3", label = "安全问题 3", required = true, type = "input", inputType = "text" },
-                { field = "answer3", label = "答案 3", required = true, type = "input", inputType = "text" },
+                { id = "birthday", name = "生日", required = true, type = "date", default = "2000-01-01" },
+                { id = "question1", name = "安全问题 1", required = true, type = "input", inputType = "text" },
+                { id = "answer1", name = "答案 1", required = true, type = "input", inputType = "text" },
+                { id = "question2", name = "安全问题 2", required = true, type = "input", inputType = "text" },
+                { id = "answer2", name = "答案 2", required = true, type = "input", inputType = "text" },
+                { id = "question3", name = "安全问题 3", required = true, type = "input", inputType = "text" },
+                { id = "answer3", name = "答案 3", required = true, type = "input", inputType = "text" },
             },
-            actions = {
-                { field = "registerBtn", label = "注册", action = "registerBtn" },
+            buttons = {
+                { id = "registerBtn", name = "注册", action = "registerBtn" },
             },
         },
         {
-            label = "修改密码",
-            key = "changePassword",
+            name = "修改密码",
+            id = "changePassword",
             type = "dialog",
             icon = "KeyRound",
             visible = hasToken,
             fields = {
-                { field = "oldPassword", label = "原密码", required = true, type = "input", inputType = "password" },
-                { field = "newPassword", label = "新密码(至少 8 位)", required = true, type = "input", inputType = "password" },
+                { id = "oldPassword", name = "原密码", required = true, type = "input", inputType = "password" },
+                { id = "newPassword", name = "新密码(至少 8 位)", required = true, type = "input", inputType = "password" },
             },
-            actions = {
-                { field = "changePasswordBtn", label = "修改密码", action = "changePasswordBtn" },
+            buttons = {
+                { id = "changePasswordBtn", name = "修改密码", action = "changePasswordBtn" },
             },
         },
         {
-            label = "每日签到",
-            key = "punchIn",
+            name = "每日签到",
+            id = "punchIn",
             type = "click",
             icon = "CalendarCheck",
             visible = hasToken,
-            actions = {
-                { field = "punchInBtn", label = "签到", action = "punchInBtn" },
+            buttons = {
+                { id = "punchInBtn", name = "签到", action = "punchInBtn" },
             },
         },
         {
-            label = "登出",
-            key = "logout",
+            name = "登出",
+            id = "logout",
             type = "click",
             icon = "LogOut",
             visible = hasToken,
-            actions = {
-                { field = "logoutBtn", label = "登出", action = "logoutBtn" },
+            buttons = {
+                { id = "logoutBtn", name = "登出", action = "logoutBtn" },
             },
         },
     }
@@ -742,24 +720,27 @@ return {
         author = "ai",
         description = "Picacg 漫画源,支持登录、搜索、发现、详情、章节与图片阅读。",
         homepage = "https://www.bikamanhua.com.cn",
-        logo = "https://www.bikamanhua.com.cn/logo.png",
+        icon = "https://www.bikamanhua.com.cn/logo.png",
     },
     requires = { "crypto", "http", "json", "log", "storage", "time" },
 
     capabilities = {
-
         search = searchResources,
-        resourceInfo = describeResource,
-        chapterList = listResourceChapters,
-        chapterContent = chapterContent,
-        explore = browseResources,
-        exploreSchema = exploreSchema,
+        resource = describeResource,
+        chapters = listResourceChapters,
+        content = chapterContent,
+        explore = {
+            filters = exploreFilters,
+            run = browseResources,
+        },
     },
     actions = {
-        list = settings,
+        items = settings,
         run = invokeSettings,
     },
-    test = test,
+    test = {
+        search = { keyword = "comic" },
+    },
     hooks = {
         beforeEnterReader = function(ctx) end,
     },

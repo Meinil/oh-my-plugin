@@ -5,22 +5,22 @@ local BASE = "https://dongpian12.com"
 local UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
 local SIGN_KEY = "8b9a908a05eac640e1ee06f52acaa741bfe4ba9e004eeffdbeb635e532e06666"
 local KINDS = {
-    { field = "", label = "全部" },
-    { field = "movie", label = "电影" },
-    { field = "series", label = "电视剧" },
-    { field = "short_drama", label = "短剧" },
-    { field = "anime", label = "动漫" },
-    { field = "variety", label = "综艺" },
-    { field = "documentary", label = "纪录片" },
-    { field = "sports", label = "体育" },
+    { id = "", name = "全部" },
+    { id = "movie", name = "电影" },
+    { id = "series", name = "电视剧" },
+    { id = "short_drama", name = "短剧" },
+    { id = "anime", name = "动漫" },
+    { id = "variety", name = "综艺" },
+    { id = "documentary", name = "纪录片" },
+    { id = "sports", name = "体育" },
 }
 local KIND_LABELS = {
     movie = "电影", series = "电视剧", short_drama = "短剧", anime = "动漫",
     variety = "综艺", documentary = "纪录片", sports = "体育", adult = "成人",
 }
-local YEARS = { { field = "", label = "全部" } }
+local YEARS = { { id = "", name = "全部" } }
 for year = 2026, 2015, -1 do
-    YEARS[#YEARS + 1] = { field = tostring(year), label = tostring(year) }
+    YEARS[#YEARS + 1] = { id = tostring(year), name = tostring(year) }
 end
 local nonceSeq = 0
 
@@ -175,14 +175,14 @@ local function cardRecord(card)
     local tags = stringList(card.genres)
     local meta = nil
     local year = tonumber(card.year)
-    if year then meta = { { label = "年份", field = tostring(math.floor(year)) } } end
+    if year then meta = { { name = "年份", value = tostring(math.floor(year)) } } end
     return {
         id = id,
         name = trim(tostring(card.title or "")),
         url = resourceUrl(id),
         cover = coverSource(card.poster_url),
-        chapterCount = chapterCount,
-        latestChapter = remarks ~= "" and remarks or nil,
+        count = chapterCount, -- 总集数
+        latest = remarks ~= "" and remarks or nil,
         tags = #tags > 0 and tags or nil,
         meta = meta,
     }
@@ -214,7 +214,7 @@ end
 local function queryValue(value, options, default)
     local candidate = trim(tostring(value or ""))
     for _, option in ipairs(options) do
-        if option.field == candidate then return candidate end
+        if option.id == candidate then return candidate end
     end
     return default
 end
@@ -231,27 +231,22 @@ local function browse(query)
     return { records = parseCards(getJson(path)) }
 end
 
-local function exploreSchema()
-    return {
-        paginationMode = "page",
-        filters = {
-            {
-                field = "kind",
-                label = "类型",
-                type = "single",
-                default = "",
-                options = KINDS,
-            },
-            {
-                field = "year",
-                label = "年份",
-                type = "single",
-                default = "",
-                options = YEARS,
-            },
-        },
-    }
-end
+local EXPLORE_FILTERS = {
+    {
+        id = "kind",
+        name = "类型",
+        type = "single",
+        default = "",
+        options = KINDS,
+    },
+    {
+        id = "year",
+        name = "年份",
+        type = "single",
+        default = "",
+        options = YEARS,
+    },
+}
 
 local function resourceInfo(url)
     local id = resourceIdOf(url)
@@ -262,17 +257,17 @@ local function resourceInfo(url)
 
     local meta = {}
     local year = tonumber(data.year)
-    if year then meta[#meta + 1] = { label = "年份", field = tostring(math.floor(year)) } end
+    if year then meta[#meta + 1] = { name = "年份", value = tostring(math.floor(year)) } end
     local kindLabel = KIND_LABELS[trim(tostring(data.content_kind or ""))]
-    if kindLabel then meta[#meta + 1] = { label = "类型", field = kindLabel } end
+    if kindLabel then meta[#meta + 1] = { name = "类型", value = kindLabel } end
     local area = trim(tostring(data.area or ""))
-    if area ~= "" then meta[#meta + 1] = { label = "国家/地区", field = area } end
+    if area ~= "" then meta[#meta + 1] = { name = "国家/地区", value = area } end
     local language = trim(tostring(data.language or ""))
-    if language ~= "" then meta[#meta + 1] = { label = "语言", field = language } end
+    if language ~= "" then meta[#meta + 1] = { name = "语言", value = language } end
     local actors = joinList(data.actors, 8)
-    if actors ~= "" then meta[#meta + 1] = { label = "主演", field = actors } end
+    if actors ~= "" then meta[#meta + 1] = { name = "主演", value = actors } end
     local directors = joinList(data.directors, 4)
-    if directors ~= "" then meta[#meta + 1] = { label = "导演", field = directors } end
+    if directors ~= "" then meta[#meta + 1] = { name = "导演", value = directors } end
 
     local chapterCount = tonumber(data.episode_count) or tonumber(data.available_episode_count)
     if chapterCount == 0 then chapterCount = tonumber(data.current_episode_count) end
@@ -280,11 +275,11 @@ local function resourceInfo(url)
     if latestChapter == "" then latestChapter = trim(tostring(data.episode_progress_text or "")) end
     local intro = trim(tostring(data.description or ""))
 
-    local publicationStatus = nil
+    local status = nil
     if data.is_completed == true or trim(tostring(data.update_status or "")) == "completed" then
-        publicationStatus = 4
+        status = 4
     elseif trim(tostring(data.update_status or "")) == "ongoing" then
-        publicationStatus = 2
+        status = 2
     end
 
     local tags = stringList(data.genres)
@@ -294,10 +289,10 @@ local function resourceInfo(url)
         url = resourceUrl(id),
         cover = coverSource(data.poster_url),
         intro = intro ~= "" and intro or nil,
-        latestChapter = latestChapter ~= "" and latestChapter or nil,
-        latestUpdateTime = parseUpdateTime(data.updated_at),
-        chapterCount = chapterCount and math.floor(chapterCount) or nil,
-        publicationStatus = publicationStatus,
+        latest = latestChapter ~= "" and latestChapter or nil,
+        updatedAt = parseUpdateTime(data.updated_at),
+        count = chapterCount and math.floor(chapterCount) or nil, -- 总集数
+        status = status,
         tags = #tags > 0 and tags or nil,
         meta = #meta > 0 and meta or nil,
     }
@@ -356,7 +351,7 @@ local function chapterList(url, options)
             if playFrom ~= "" and not seen[playFrom] then
                 seen[playFrom] = true
                 local label = trim(tostring(option.label or ""))
-                routes[#routes + 1] = { id = playFrom, label = label ~= "" and label or playFrom }
+                routes[#routes + 1] = { id = playFrom, name = label ~= "" and label or playFrom }
                 if option.selected == true and defaultRouteId == "" then defaultRouteId = playFrom end
             end
         end
@@ -444,7 +439,7 @@ local function chapterContent(request)
                     {
                         id = "main",
                         format = format,
-                        mimeType = mimeType,
+                        mime = mimeType,
                         url = playUrl,
                         headers = baseHeaders(),
                     },
@@ -452,44 +447,6 @@ local function chapterContent(request)
             },
         },
     }
-end
-
-local function pickTestChapter(catalog)
-    -- 首集 token 在部分作品上指向预告/片头，冒烟检测优先用第二集验证真实播放地址。
-    return catalog.chapters[2] or catalog.chapters[1]
-end
-
-local function test()
-    local results, records, info, catalog, catalogUrl = {}, nil, nil, nil, nil
-    local function run(entry, fn)
-        local value = fn()
-        results[#results + 1] = { entry = entry, status = "passed", message = "可用" }
-        return value
-    end
-    records = run("search", function() local value = search({ keyword = "仙逆", page = 1 }).records; if #value == 0 then error("搜索无结果") end; return value end)
-    info = run("resourceInfo", function() return resourceInfo(records[1].url) end)
-    catalog = run("chapterList", function()
-        for index = 1, math.min(#records, 2) do
-            local current = chapterList(records[index].url)
-            if current.chapters and #current.chapters > 0 then
-                catalogUrl = records[index].url
-                return current
-            end
-        end
-        error("目录没有可检测的章节")
-    end)
-    run("chapterContent", function()
-        local value = chapterContent({ resource = { url = catalogUrl }, chapter = pickTestChapter(catalog) })
-        -- 站点每条线路是独立源，存在第二条线路时一并验证切换后可播放。
-        if catalog.routes and #catalog.routes > 1 then
-            local second = chapterList(catalogUrl, { routeId = catalog.routes[2].id })
-            if not second.chapters or not second.chapters[1] then error("第二条线路没有可检测的章节") end
-            chapterContent({ resource = { url = catalogUrl }, chapter = pickTestChapter(second) })
-        end
-        return value
-    end)
-    run("explore", function() local value = browse({ filters = { kind = "anime", year = "" }, page = 1 }).records; if #value == 0 then error("发现列表为空") end; return value end)
-    return results
 end
 
 local function searchResources(query)
@@ -521,17 +478,23 @@ return {
         author = "ai",
         description = "懂片帝（dongpian12.com）电影/电视剧/短剧/动漫/综艺视频源，走快速 JSON 接口",
         homepage = "https://dongpian12.com",
-        logo = "https://dongpian12.com/assets/app-icon-512.png",
+        icon = "https://dongpian12.com/assets/app-icon-512.png",
     },
     requires = { "crypto", "http", "json", "time" },
 
     capabilities = {
         search = searchResources,
-        resourceInfo = describeResource,
-        chapterList = listResourceChapters,
-        chapterContent = chapterContent,
-        explore = browseResources,
-        exploreSchema = exploreSchema,
+        resource = describeResource,
+        chapters = listResourceChapters,
+        content = chapterContent,
+        explore = {
+            pagination = "page",
+            filters = EXPLORE_FILTERS,
+            run = browseResources,
+        },
     },
-    test = test,
+    test = {
+        search = { keyword = "仙逆" },
+        explore = { filters = { kind = "anime", year = "" } },
+    },
 }

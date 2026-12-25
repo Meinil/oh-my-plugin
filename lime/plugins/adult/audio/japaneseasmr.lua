@@ -199,9 +199,9 @@ local function resourceOf(post, cv, baseHref)
         author = trim(cv or ""),
         url = url,
         cover = coverSource(cover),
-        latestUpdateTime = ts and parseIsoTime(ts) or nil,
-        audioKind = "series",
-        chapterCount = 1,  -- resourceInfo 时补全
+        updatedAt = ts and parseIsoTime(ts) or nil,
+        mode = "series",
+        count = 1, -- 曲目/分集数（resource 时补全）
         tags = { "japanese", "asmr" },
         intro = nil,
     }
@@ -301,34 +301,34 @@ end
 local function baseExploreFilters()
     return {
         {
-            field = "keyword",
-            label = "Keyword",
+            id = "keyword",
+            name = "Keyword",
             type = "text",
             placeholder = "搜索关键词",
         },
         {
-            field = "rating",
-            label = "Rating",
+            id = "rating",
+            name = "Rating",
             type = "single",
             options = {
-                { field = "rating/sfw",     label = "SFW" },
-                { field = "rating/r-15",    label = "R-15" },
-                { field = "rating/maniax",  label = "NSFW" },
-                { field = "rating/extreme", label = "Extreme" },
+                { id = "rating/sfw",     name = "SFW" },
+                { id = "rating/r-15",    name = "R-15" },
+                { id = "rating/maniax",  name = "NSFW" },
+                { id = "rating/extreme", name = "Extreme" },
             },
         },
         {
-            field = "sort",
-            label = "Sort",
+            id = "sort",
+            name = "Sort",
             type = "single",
             default = "recent",
             reloadOnChange = true,
             options = {
-                { field = "recent",        label = "Recent" },
-                { field = "popular_month", label = "Popular month" },
-                { field = "popular_year",  label = "Popular year" },
-                { field = "popular_all",   label = "Popular all time" },
-                { field = "random",        label = "Random" },
+                { id = "recent",        name = "Recent" },
+                { id = "popular_month", name = "Popular month" },
+                { id = "popular_year",  name = "Popular year" },
+                { id = "popular_all",   name = "Popular all time" },
+                { id = "random",        name = "Random" },
             },
         },
     }
@@ -349,16 +349,16 @@ local function parseTagGroups(doc)
                 if slug and slug ~= "" then
                     local labelEl = a:select("span.tag-groups-label")
                     children[#children + 1] = {
-                        field = slug,
-                        label = trim((labelEl and labelEl:text()) or slug),
+                        id = slug,
+                        name = trim((labelEl and labelEl:text()) or slug),
                     }
                 end
             end
         end
         if #children > 0 then
             groups[#groups + 1] = {
-                field = "group-" .. index,
-                label = trim(heading:text()),
+                id = "group-" .. index,
+                name = trim(heading:text()),
                 children = children,
             }
         end
@@ -396,10 +396,10 @@ local function buildExplorePath(keyword, filters, page)
     return appendQuery(path, SORT_QUERY[filters.sort or "recent"] or SORT_QUERY.recent)
 end
 
-local function exploreSchema(query)
+local function exploreFilters(query)
     local reqFilters = query and query.filters or {}
     local sort = reqFilters.sort or "recent"
-    local paginationMode = sort ~= "random" and "page" or "none"
+    local pagination = sort ~= "random" and "page" or "none"
     local html, err = httpGet("/tags/")
 
     local filters = baseExploreFilters()
@@ -407,20 +407,20 @@ local function exploreSchema(query)
     -- 标签页可能被 Cloudflare 单独拒绝;标签筛选是可选增强,不阻断整个发现入口。
     if not html then
         lime.log.warn("explore: tags unavailable: " .. err.message)
-        return { paginationMode = paginationMode, filters = filters }
+        return { pagination = pagination, filters = filters }
     end
     local doc = lime.dom.parse(html)
     local tag_options = parseTagGroups(doc)
 
     if #tag_options > 0 then
         filters[#filters + 1] = {
-            field = "tags",
-            label = "Tags",
+            id = "tags",
+            name = "Tags",
             type = "cascade",
             options = tag_options,
         }
     end
-    return { supportsPagination = supportsPagination, filters = filters }
+    return { pagination = pagination, filters = filters }
 end
 
 local function search(query)
@@ -468,11 +468,10 @@ local function resourceInfo(url)
         url = url,
         cover = data.cover,
         intro = data.intro,
-        latestChapter = data.titles[#data.titles] or data.title,
-        latestChapterUrl = url,
-        latestUpdateTime = data.latestUpdateTime,
-        audioKind = "series",
-        chapterCount = #data.starts,
+        latest = data.titles[#data.titles] or data.title,
+        updatedAt = data.latestUpdateTime,
+        mode = "series",
+        count = #data.starts, -- 曲目/分集数
         tags = data.tags,
     }
 end
@@ -536,7 +535,7 @@ local function chapterContent(request)
                 assetId = productAssetId(resourceUrl),
                 quality = "high",
                 format = "hls",
-                mimeType = "application/vnd.apple.mpegurl",
+                mime = "application/vnd.apple.mpegurl",
                 url = data.m3u8,
                 headers = { ["Referer"] = resourceUrl, ["User-Agent"] = UA },
             },
@@ -550,22 +549,6 @@ local function chapterContent(request)
     return {
         blocks = { audioBlock },
     }
-end
-
-local function test(request)
-    local results, records, info, catalog = {}, nil, nil, nil
-    local function run(entry, fn)
-        local value = fn()
-        results[#results + 1] = { entry = entry, status = "passed", message = "可用" }
-        return value
-    end
-    records = run("search", function() local value = search({ keyword = "asmr", page = 1 }).records; if #value == 0 then error("搜索无结果") end; return value end)
-    info = run("resourceInfo", function() return resourceInfo(records[1].url) end)
-    catalog = run("chapterList", function() return chapterList(info.url) end)
-    if not catalog.chapters or not catalog.chapters[1] then error("目录没有可检测的章节") end
-    run("chapterContent", function() return chapterContent({ resource = { url = info.url }, chapter = catalog.chapters[1] }) end)
-    run("explore", exploreSchema)
-    return results
 end
 
 -- 资源身份由来源明确提供，此来源使用规范 URL 作为稳定 id。
@@ -607,18 +590,21 @@ return {
         author = "ai",
         description = "japaneseasmr",
         homepage = "https://japaneseasmr.com",
-        logo = "https://japaneseasmr.com/favicon.ico",
+        icon = "https://japaneseasmr.com/favicon.ico",
     },
     requires = { "browser", "dom", "http", "log", "time" },
 
     capabilities = {
-
         search = searchResources,
-        resourceInfo = describeResource,
-        chapterList = listResourceChapters,
-        chapterContent = chapterContent,
-        explore = browseResources,
-        exploreSchema = exploreSchema,
+        resource = describeResource,
+        chapters = listResourceChapters,
+        content = chapterContent,
+        explore = {
+            filters = exploreFilters,
+            run = browseResources,
+        },
     },
-    test = test,
+    test = {
+        search = { keyword = "asmr" },
+    },
 }

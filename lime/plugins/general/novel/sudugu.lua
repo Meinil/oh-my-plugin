@@ -23,27 +23,27 @@ local CHAPTER_BLACKLIST = {
     ["TXT下载"] = true,
 }
 
--- 发现页分类；field 同时用于 URL 构造。
+-- 发现页分类；id 同时用于 URL 构造。
 local CATEGORIES = {
-    { field = "recent", label = "最近更新" },
-    { field = "top", label = "阅读排行" },
-    { field = "quanben", label = "完结小说" },
-    { field = "1", label = "玄幻小说" },
-    { field = "2", label = "仙侠小说" },
-    { field = "3", label = "都市小说" },
-    { field = "4", label = "历史小说" },
-    { field = "5", label = "军事小说" },
-    { field = "6", label = "科幻小说" },
-    { field = "7", label = "言情小说" },
-    { field = "8", label = "轻小说" },
-    { field = "9", label = "诸天无限" },
-    { field = "10", label = "游戏小说" },
-    { field = "11", label = "奇幻小说" },
-    { field = "12", label = "悬疑小说" },
-    { field = "13", label = "体育小说" },
-    { field = "14", label = "官场小说" },
-    { field = "15", label = "武侠小说" },
-    { field = "16", label = "现实小说" },
+    { id = "recent", name = "最近更新" },
+    { id = "top", name = "阅读排行" },
+    { id = "quanben", name = "完结小说" },
+    { id = "1", name = "玄幻小说" },
+    { id = "2", name = "仙侠小说" },
+    { id = "3", name = "都市小说" },
+    { id = "4", name = "历史小说" },
+    { id = "5", name = "军事小说" },
+    { id = "6", name = "科幻小说" },
+    { id = "7", name = "言情小说" },
+    { id = "8", name = "轻小说" },
+    { id = "9", name = "诸天无限" },
+    { id = "10", name = "游戏小说" },
+    { id = "11", name = "奇幻小说" },
+    { id = "12", name = "悬疑小说" },
+    { id = "13", name = "体育小说" },
+    { id = "14", name = "官场小说" },
+    { id = "15", name = "武侠小说" },
+    { id = "16", name = "现实小说" },
 }
 
 -- 这些分类只有一页：服务端即使给出翻页链接，后续页也返回同一批内容。
@@ -420,10 +420,9 @@ local function parseItems(document, includeIntro)
                     author = extractAuthor(item),
                     cover = cover ~= "" and { url = cover } or nil,
                     intro = intro,
-                    latestChapter = latestChapter,
-                    latestChapterUrl = latestChapterUrl,
+                    latest = latestChapter,
                     tags = kind ~= "" and { kind } or {},
-                    publicationStatus = publicationStatus(status),
+                    status = publicationStatus(status),
                 }
             end
         end
@@ -493,14 +492,12 @@ local function parseDetail(document, html, fallbackUrl)
         author = extractAuthor(item or document),
         cover = cover ~= "" and { url = cover } or nil,
         intro = intro,
-        contentCount = contentCount,
-        latestChapter = latestChapter,
-        latestChapterUrl = latestChapterUrl,
-        latestUpdateTime = latestUpdateTime,
-        chapterCount = chapterCount,
+        size = contentCount, -- 总字数
+        latest = latestChapter,
+        updatedAt = latestUpdateTime,
+        count = chapterCount, -- 总章节数
         tags = tags,
-        kind = kind ~= "" and kind or "小说",
-        publicationStatus = publicationStatus(status),
+        status = publicationStatus(status),
         tocUrl = url,
     }
 end
@@ -623,7 +620,6 @@ local function chapterContent(request)
             for _, paragraph in ipairs(htmlToParagraphs(content:html(), chapterName, headingState)) do
                 blocks[#blocks + 1] = {
                     id = "text-" .. tostring(#blocks + 1),
-                    type = "text",
                     text = paragraph,
                 }
             end
@@ -648,24 +644,20 @@ local function chapterContent(request)
     return { blocks = blocks }
 end
 
-local function exploreSchema(request)
+local function exploreFilters(request)
     local filters = request and request.filters or {}
     local category = tostring(filters.category or "recent")
-    local options = {}
-    for _, item in ipairs(CATEGORIES) do
-        options[#options + 1] = { field = item.field, label = item.label }
-    end
     return {
-        paginationMode = SINGLE_PAGE_CATEGORIES[category] and "none" or "page",
+        pagination = SINGLE_PAGE_CATEGORIES[category] and "none" or "page",
         filters = {
             {
-                field = "category",
-                label = "分类",
+                id = "category",
+                name = "分类",
                 type = "single",
                 default = "recent",
-                -- 分类切换后重算 paginationMode。
+                -- 分类切换后重算 pagination。
                 reloadOnChange = true,
-                options = options,
+                options = CATEGORIES,
             },
         },
     }
@@ -700,22 +692,22 @@ end
 --- 设置页回显当前替换净化状态。
 local function settingsList()
     return {{
-        key = "replacement",
-        label = "替换净化",
+        id = "replacement",
+        name = "替换净化",
         type = "dialog",
         icon = "Settings",
         persist = false,
         description = "剔除广告净化",
         fields = {{
-            field = "enabled",
-            label = "替换净化",
+            id = "enabled",
+            name = "替换净化",
             type = "switch",
             required = true,
             default = isReplacementEnabled(),
         }},
-        actions = {
-            { field = "cancel", label = "取消", action = "cancelReplacement", role = "cancel" },
-            { field = "confirm", label = "确认", action = "saveReplacement" },
+        buttons = {
+            { id = "cancel", name = "取消", action = "cancelReplacement", role = "cancel" },
+            { id = "confirm", name = "确认", action = "saveReplacement" },
         },
     }}
 end
@@ -735,38 +727,6 @@ local function settingsAction(request)
     return { ok = true, close = true, message = "替换净化设置已保存" }
 end
 
--- =====================================================================
--- 检测：逐项真实执行；任一入口抛错时整次检测失败，不伪造通过。
--- =====================================================================
-
-local function test()
-    local results = {}
-
-    local page = search({ keyword = "剑来", page = 1 })
-    if #page.records == 0 then error("搜索无结果") end
-    results[#results + 1] = { entry = "search", status = "passed", message = "可用" }
-
-    local info = resourceInfo({ resource = { id = page.records[1].id, url = page.records[1].url } })
-    results[#results + 1] = { entry = "resourceInfo", status = "passed", message = "可用" }
-
-    local catalog = chapterList({ resource = { id = info.id, url = info.url } })
-    if #catalog.chapters == 0 then error("目录为空") end
-    results[#results + 1] = { entry = "chapterList", status = "passed", message = "可用" }
-
-    local content = chapterContent({
-        resource = { id = info.id, url = info.url },
-        chapter = catalog.chapters[1],
-    })
-    if #content.blocks == 0 then error("正文为空") end
-    results[#results + 1] = { entry = "chapterContent", status = "passed", message = "可用" }
-
-    exploreSchema()
-    explore({ filters = { category = "recent" }, page = 1 })
-    results[#results + 1] = { entry = "explore", status = "passed", message = "可用" }
-
-    return results
-end
-
 return {
     apiVersion = 1,
     kind = "Novel",
@@ -777,7 +737,7 @@ return {
         author = "Lime",
         description = "速读谷（www.sudugu.cc）小说书源",
         homepage = BASE,
-        logo = BASE .. "/favicon.ico",
+        icon = BASE .. "/favicon.ico",
     },
     rateLimit = {
         api = {
@@ -797,14 +757,18 @@ return {
     },
     requires = { "crypto", "dom", "http", "storage", "text", "time" },
     capabilities = {
-
         search = search,
-        resourceInfo = resourceInfo,
-        chapterList = chapterList,
-        chapterContent = chapterContent,
-        explore = explore,
-        exploreSchema = exploreSchema,
+        resource = resourceInfo,
+        chapters = chapterList,
+        content = chapterContent,
+        explore = {
+            filters = exploreFilters,
+            run = explore,
+        },
     },
-    actions = { list = settingsList, run = settingsAction },
-    test = test,
+    actions = { items = settingsList, run = settingsAction },
+    test = {
+        search = { keyword = "剑来" },
+        explore = { filters = { category = "recent" } },
+    },
 }

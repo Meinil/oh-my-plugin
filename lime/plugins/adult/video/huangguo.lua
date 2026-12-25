@@ -18,83 +18,83 @@ local SITES = {
     "https://d2f1636icqru0f.cloudfront.net",
 }
 local SECTIONS = {
-    { field = "home", label = "首页" },
-    { field = "tag", label = "标签" },
-    { field = "original", label = "黄果原创" },
-    { field = "ai-duanju", label = "AI短剧" },
-    { field = "ai-manju", label = "AI漫剧" },
-    { field = "rank", label = "排行榜" },
+    { id = "home", name = "首页" },
+    { id = "tag", name = "标签" },
+    { id = "original", name = "黄果原创" },
+    { id = "ai-duanju", name = "AI短剧" },
+    { id = "ai-manju", name = "AI漫剧" },
+    { id = "rank", name = "排行榜" },
 }
 local HOME_SUBS = {
-    { field = "original", label = "黄果原创" },
-    { field = "recommend", label = "精选推荐" },
-    { field = "newest", label = "最近上新" },
-    { field = "hot", label = "热播短剧" },
+    { id = "original", name = "黄果原创" },
+    { id = "recommend", name = "精选推荐" },
+    { id = "newest", name = "最近上新" },
+    { id = "hot", name = "热播短剧" },
 }
 local ORIGINAL_SUBS = {
-    { field = "all", label = "全部" },
-    { field = "manju", label = "漫剧" },
-    { field = "duanju", label = "短剧" },
+    { id = "all", name = "全部" },
+    { id = "manju", name = "漫剧" },
+    { id = "duanju", name = "短剧" },
 }
 local AI_SUBS = {
-    { field = "latest", label = "最近更新" },
-    { field = "hot", label = "当前热播" },
-    { field = "recommend", label = "精选推荐" },
+    { id = "latest", name = "最近更新" },
+    { id = "hot", name = "当前热播" },
+    { id = "recommend", name = "精选推荐" },
 }
 local RANK_SUBS = {
-    { field = "hot", label = "热播榜" },
-    { field = "recommend", label = "推荐榜" },
-    { field = "rising", label = "飙升榜" },
+    { id = "hot", name = "热播榜" },
+    { id = "recommend", name = "推荐榜" },
+    { id = "rising", name = "飙升榜" },
 }
 -- 热门标签以首页提取为准（可能变化），此处仅为首页不可达时的兜底。
 local FALLBACK_TAGS = {
-    { field = "dushi", label = "都市" },
-    { field = "xiandai", label = "现代" },
-    { field = "luanlun", label = "乱伦" },
-    { field = "shunv", label = "熟女" },
-    { field = "dananzhu", label = "大男主" },
-    { field = "lvmao", label = "绿帽" },
-    { field = "hougong", label = "后宫" },
-    { field = "muzi", label = "母子" },
-    { field = "xiaoyuan", label = "校园" },
-    { field = "xitong", label = "系统" },
-    { field = "gufeng", label = "古风" },
-    { field = "qihuan", label = "奇幻" },
-    { field = "naodong", label = "脑洞" },
-    { field = "tianchong", label = "甜宠" },
-    { field = "zhichang", label = "职场" },
-    { field = "ntr", label = "ntr" },
-    { field = "youxi", label = "游戏" },
-    { field = "nixi", label = "逆袭" },
-    { field = "danvzhu", label = "大女主" },
-    { field = "nianxia", label = "年下" },
-    { field = "nvtong", label = "女同" },
-    { field = "maoxian", label = "冒险" },
-    { field = "mori", label = "末日" },
-    { field = "xianxia", label = "仙侠" },
-    { field = "lingyi", label = "灵异" },
-    { field = "chaonengli", label = "超能力" },
-    { field = "huangdao", label = "荒岛" },
-    { field = "qingchun", label = "清纯" },
-    { field = "funv", label = "父女" },
-    { field = "gaoxiao", label = "搞笑" },
-    { field = "jiedi", label = "姐弟" },
-    { field = "wuxia", label = "武侠" },
-    { field = "chuanyue", label = "穿越" },
-    { field = "xiuxian", label = "修仙" },
-    { field = "quanmou", label = "权谋" },
-    { field = "nantong", label = "男同" },
-    { field = "nuelian", label = "虐恋" },
-    { field = "xuanhuan", label = "玄幻" },
-    { field = "xingzhuan", label = "性转" },
-    { field = "kehuan", label = "科幻" },
-    { field = "xuanyi", label = "悬疑" },
-    { field = "tongshi", label = "同事" },
-    { field = "haomen", label = "豪门" },
-    { field = "duanfa", label = "短发" },
-    { field = "sangshi", label = "丧尸" },
-    { field = "yiyuan", label = "医院" },
-    { field = "tongxue", label = "同学" },
+    { id = "dushi", name = "都市" },
+    { id = "xiandai", name = "现代" },
+    { id = "luanlun", name = "乱伦" },
+    { id = "shunv", name = "熟女" },
+    { id = "dananzhu", name = "大男主" },
+    { id = "lvmao", name = "绿帽" },
+    { id = "hougong", name = "后宫" },
+    { id = "muzi", name = "母子" },
+    { id = "xiaoyuan", name = "校园" },
+    { id = "xitong", name = "系统" },
+    { id = "gufeng", name = "古风" },
+    { id = "qihuan", name = "奇幻" },
+    { id = "naodong", name = "脑洞" },
+    { id = "tianchong", name = "甜宠" },
+    { id = "zhichang", name = "职场" },
+    { id = "ntr", name = "ntr" },
+    { id = "youxi", name = "游戏" },
+    { id = "nixi", name = "逆袭" },
+    { id = "danvzhu", name = "大女主" },
+    { id = "nianxia", name = "年下" },
+    { id = "nvtong", name = "女同" },
+    { id = "maoxian", name = "冒险" },
+    { id = "mori", name = "末日" },
+    { id = "xianxia", name = "仙侠" },
+    { id = "lingyi", name = "灵异" },
+    { id = "chaonengli", name = "超能力" },
+    { id = "huangdao", name = "荒岛" },
+    { id = "qingchun", name = "清纯" },
+    { id = "funv", name = "父女" },
+    { id = "gaoxiao", name = "搞笑" },
+    { id = "jiedi", name = "姐弟" },
+    { id = "wuxia", name = "武侠" },
+    { id = "chuanyue", name = "穿越" },
+    { id = "xiuxian", name = "修仙" },
+    { id = "quanmou", name = "权谋" },
+    { id = "nantong", name = "男同" },
+    { id = "nuelian", name = "虐恋" },
+    { id = "xuanhuan", name = "玄幻" },
+    { id = "xingzhuan", name = "性转" },
+    { id = "kehuan", name = "科幻" },
+    { id = "xuanyi", name = "悬疑" },
+    { id = "tongshi", name = "同事" },
+    { id = "haomen", name = "豪门" },
+    { id = "duanfa", name = "短发" },
+    { id = "sangshi", name = "丧尸" },
+    { id = "yiyuan", name = "医院" },
+    { id = "tongxue", name = "同学" },
 }
 
 local function trim(value)
@@ -109,9 +109,14 @@ end
 
 -- 站点语言由 URL 前缀驱动（/zh-hant/、/en/）；Accept-Language 头与 hg_lang cookie 不改变服务端渲染。
 local LANGUAGES = {
-    { value = "zh-CN", label = "简体中文", prefix = "" },
-    { value = "zh-TW", label = "繁體中文", prefix = "/zh-hant" },
-    { value = "en", label = "English", prefix = "/en" },
+    { id = "zh-CN", name = "简体中文", prefix = "" },
+    { id = "zh-TW", name = "繁體中文", prefix = "/zh-hant" },
+    { id = "en", name = "English", prefix = "/en" },
+}
+local LANGUAGE_OPTIONS = {
+    { id = "zh-CN", name = "简体中文" },
+    { id = "zh-TW", name = "繁體中文" },
+    { id = "en", name = "English" },
 }
 local ACCEPT_LANGUAGE = {
     ["zh-CN"] = "zh-CN,zh;q=0.9",
@@ -122,7 +127,7 @@ local ACCEPT_LANGUAGE = {
 local function language()
     local saved = trim(lime.storage.get(LANGUAGE_KEY))
     for _, option in ipairs(LANGUAGES) do
-        if saved == option.value then return option.value end
+        if saved == option.id then return option.id end
     end
     return "zh-CN"
 end
@@ -130,7 +135,7 @@ end
 local function langPrefix()
     local current = language()
     for _, option in ipairs(LANGUAGES) do
-        if current == option.value then return option.prefix end
+        if current == option.id then return option.prefix end
     end
     return ""
 end
@@ -292,11 +297,11 @@ local function parseVideoList(html)
                 name = name,
                 url = baseUrl() .. "/video/" .. id .. "/",
                 cover = coverImage(card:select("img")),
-                chapterCount = tonumber(epLabel:match("(%d+)")) or nil,
-                latestChapter = epLabel ~= "" and epLabel or nil,
-                publicationStatus = publicationStatusOf(epLabel),
+                count = tonumber(epLabel:match("(%d+)")) or nil, -- 总集数
+                latest = epLabel ~= "" and epLabel or nil,
+                status = publicationStatusOf(epLabel),
                 tags = #tags > 0 and tags or nil,
-                meta = score ~= "" and { { label = "评分", field = score } } or nil,
+                meta = score ~= "" and { { name = "评分", value = score } } or nil,
             }
         end
     end
@@ -315,7 +320,7 @@ end
 local function queryValue(value, options, default)
     local candidate = trim(tostring(value or ""))
     for _, option in ipairs(options) do
-        if option.field == candidate then return candidate end
+        if option.id == candidate then return candidate end
     end
     return default
 end
@@ -333,7 +338,7 @@ local function hotTagOptions()
         label = cleanText(label)
         if slug:match("^[a-z0-9_%-]+$") and label ~= "" and not seen[slug] then
             seen[slug] = true
-            options[#options + 1] = { field = slug, label = label }
+            options[#options + 1] = { id = slug, name = label }
         end
     end
 
@@ -354,7 +359,7 @@ local function hotTagOptions()
     end
 
     for _, tag in ipairs(FALLBACK_TAGS) do
-        add(tag.field, tag.label)
+        add(tag.id, tag.name)
     end
     return options
 end
@@ -363,7 +368,7 @@ local function subOptions(section)
     if section == "home" then return HOME_SUBS, "original", "分区" end
     if section == "tag" then
         local tags = hotTagOptions()
-        return tags, tags[1].field, "标签"
+        return tags, tags[1].id, "标签"
     end
     if section == "original" then return ORIGINAL_SUBS, "all", "分类" end
     if section == "ai-duanju" or section == "ai-manju" then return AI_SUBS, "latest", "排序" end
@@ -401,8 +406,8 @@ local function parseRankList(html)
                 if tag ~= "" then tags[#tags + 1] = tag end
             end
             local meta = {}
-            if score ~= "" then meta[#meta + 1] = { label = "评分", field = score } end
-            if heat ~= "" then meta[#meta + 1] = { label = "热度", field = heat } end
+            if score ~= "" then meta[#meta + 1] = { name = "评分", value = score } end
+            if heat ~= "" then meta[#meta + 1] = { name = "热度", value = heat } end
             local desc = fieldText(".hg-rank-item__desc")
             records[#records + 1] = {
                 id = id,
@@ -410,9 +415,9 @@ local function parseRankList(html)
                 url = baseUrl() .. "/video/" .. id .. "/",
                 cover = coverImage(item:select(".hg-rank-item__cover img") or item:select("img")),
                 intro = desc ~= "" and desc or nil,
-                chapterCount = tonumber(epLabel:match("(%d+)")) or nil,
-                latestChapter = epLabel ~= "" and epLabel or nil,
-                publicationStatus = publicationStatusOf(epLabel),
+                count = tonumber(epLabel:match("(%d+)")) or nil, -- 总集数
+                latest = epLabel ~= "" and epLabel or nil,
+                status = publicationStatusOf(epLabel),
                 tags = #tags > 0 and tags or nil,
                 meta = #meta > 0 and meta or nil,
             }
@@ -429,7 +434,7 @@ local function browseRaw(query)
     if section == "tag" then
         -- 标签 slug 只需做格式校验，避免 browse 时重复请求首页提取。
         local slug = trim(tostring(filters.sub or ""))
-        if not slug:match("^[a-z0-9_%-]+$") then slug = hotTagOptions()[1].field end
+        if not slug:match("^[a-z0-9_%-]+$") then slug = hotTagOptions()[1].id end
         if page > 1 then return { records = {} } end
         return { records = parseVideoList(getPage(baseUrl() .. "/tag/" .. slug .. "/")) }
     end
@@ -554,22 +559,22 @@ local function resourceInfo(url)
         or pageText:match("Episode%s+[Ll]ength%s*([%d:：]+)")
         or pageText:match("Episode%s+[Dd]uration%s*([%d:：]+)")
     if duration and duration ~= "" then
-        meta[#meta + 1] = { label = "单集片长", field = duration:gsub("：", ":") }
+        meta[#meta + 1] = { name = "单集片长", value = duration:gsub("：", ":") }
     end
     for _, action in ipairs({ { "like", "点赞" }, { "collect", "收藏" } }) do
         local btn = doc:select('.hg-web-play__action[data-action="' .. action[1] .. '"]')
         local numEl = btn and btn:select(".num") or nil
         local value = numEl and cleanText(numEl:text()) or ""
         if value == "" and btn then value = cleanText(btn:text()) end
-        if value ~= "" then meta[#meta + 1] = { label = action[2], field = value } end
+        if value ~= "" then meta[#meta + 1] = { name = action[2], value = value } end
     end
 
     -- 与卡片标签同形：完结剧目显示「全X集」，连载显示「更新至X集」；无总数时保留更新状态直出文案。
-    local latestChapter = nil
+    local latest = nil
     if total then
-        latestChapter = (publicationStatus == 4 and "全" or "更新至") .. total .. "集"
+        latest = (publicationStatus == 4 and "全" or "更新至") .. total .. "集"
     elseif statusLabel ~= "" then
-        latestChapter = statusLabel
+        latest = statusLabel
     end
 
     return {
@@ -581,10 +586,10 @@ local function resourceInfo(url)
         intro = intro ~= "" and intro or nil,
         tags = #tags > 0 and tags or nil,
         meta = #meta > 0 and meta or nil,
-        chapterCount = total,
-        latestChapter = latestChapter,
-        publicationStatus = publicationStatus,
-        latestUpdateTime = latestUpdateTime,
+        count = total, -- 总集数
+        latest = latest,
+        status = publicationStatus,
+        updatedAt = latestUpdateTime,
     }
 end
 
@@ -747,7 +752,7 @@ local function chapterContent(request)
                     {
                         id = "main",
                         format = "hls",
-                        mimeType = "application/vnd.apple.mpegurl",
+                        mime = "application/vnd.apple.mpegurl",
                         url = playUrl,
                         headers = headers,
                         expiresAt = expiresAt,
@@ -758,7 +763,7 @@ local function chapterContent(request)
     }
 end
 
-local function exploreSchema(query)
+local function exploreFilters(query)
     query = query or {}
     local filters = query.filters or {}
     local section = queryValue(filters.section, SECTIONS, "home")
@@ -766,16 +771,16 @@ local function exploreSchema(query)
     local sub = queryValue(filters.sub, subs, defaultSub)
     local schema = {
         {
-            field = "section", label = "栏目", type = "single",
+            id = "section", name = "栏目", type = "single",
             default = "home", options = SECTIONS, reloadOnChange = true,
         },
         {
-            field = "sub", label = subLabel, type = "single",
+            id = "sub", name = subLabel, type = "single",
             default = defaultSub, options = subs,
         },
     }
     return {
-        paginationMode = hasPagination(section, sub) and "page" or "none",
+        pagination = hasPagination(section, sub) and "page" or "none",
         filters = schema,
         resolvedFilters = { section = section, sub = sub },
     }
@@ -808,43 +813,43 @@ end
 local function settings()
     local options = {}
     for _, site in ipairs(SITES) do
-        options[#options + 1] = { value = site, label = site:sub(9) }
+        options[#options + 1] = { id = site, name = site:sub(9) }
     end
     return {
         {
-            label = "站点线路",
-            key = "site",
+            name = "站点线路",
+            id = "site",
             type = "dialog",
             icon = "Route",
             fields = {
                 {
-                    field = "baseUrl",
-                    label = "当前域名",
+                    id = "baseUrl",
+                    name = "当前域名",
                     required = true,
                     type = "select",
                     options = options,
                     default = baseUrl(),
                 },
             },
-            actions = {
-                { field = "saveBaseUrl", label = "保存", action = "saveBaseUrl" },
+            buttons = {
+                { id = "saveBaseUrl", name = "保存", action = "saveBaseUrl" },
             },
         },
         {
-            label = "语言",
-            key = "language",
+            name = "语言",
+            id = "language",
             type = "dialog",
             icon = "Languages",
             fields = {
-                { field = "language", label = "语言", type = "select", required = true, options = LANGUAGES, default = language() },
+                { id = "language", name = "语言", type = "select", required = true, options = LANGUAGE_OPTIONS, default = language() },
             },
-            actions = {
-                { field = "saveLanguage", label = "保存", action = "saveLanguage" },
+            buttons = {
+                { id = "saveLanguage", name = "保存", action = "saveLanguage" },
             },
         },
         {
-            key = "login", label = "登录", type = "click", icon = "LogIn", persist = false,
-            actions = { { field = "open", label = "登录", action = "openLogin" } },
+            id = "login", name = "登录", type = "click", icon = "LogIn", persist = false,
+            buttons = { { id = "open", name = "登录", action = "openLogin" } },
         },
     }
 end
@@ -854,7 +859,7 @@ local function settingsAction(action, data)
     if action == "saveLanguage" then
         local selected = trim(tostring(data and data.language or ""))
         for _, option in ipairs(LANGUAGES) do
-            if selected == option.value then
+            if selected == option.id then
                 lime.storage.set(LANGUAGE_KEY, selected)
                 return { ok = true, message = "语言已保存，请刷新列表" }
             end
@@ -872,27 +877,6 @@ local function settingsAction(action, data)
         end
     end
     error("不支持的站点地址")
-end
-
-local function test()
-    local results, records, info, catalog = {}, nil, nil, nil
-    local function run(entry, fn)
-        local value = fn()
-        results[#results + 1] = { entry = entry, status = "passed", message = "可用" }
-        return value
-    end
-    records = run("search", function()
-        local value = searchRaw({ keyword = "姐姐", page = 1 }).records
-        if #value == 0 then error("搜索无结果") end
-        if not value[1].name:find("姐姐", 1, true) then error("搜索首条结果与关键词不符") end
-        return value
-    end)
-    info = run("resourceInfo", function() return resourceInfo(records[1].url) end)
-    catalog = run("chapterList", function() return chapterList(info.url) end)
-    if not catalog.chapters or not catalog.chapters[1] then error("目录没有可检测的章节") end
-    run("chapterContent", function() return chapterContent({ resource = { url = info.url }, chapter = catalog.chapters[1] }) end)
-    run("explore", exploreSchema)
-    return results
 end
 
 local function searchResources(query)
@@ -928,22 +912,26 @@ return {
         author = "ai",
         description = "黄果短剧 最新站点发布页 https://huangguotv.github.io/",
         homepage = "https://huangguoai.com",
-        logo = "https://huangguoai.com/static/web/images/logo-huangguo.png",
+        icon = "https://huangguoai.com/static/web/images/logo-huangguo.png",
     },
     requires = { "browser", "crypto", "dom", "http", "json", "storage", "time" },
 
     images = { appliesTo = { "resourceCover" }, transform = transformCover },
     capabilities = {
         search = searchResources,
-        resourceInfo = describeResource,
-        chapterList = listResourceChapters,
-        chapterContent = chapterContent,
-        explore = browseResources,
-        exploreSchema = exploreSchema,
+        resource = describeResource,
+        chapters = listResourceChapters,
+        content = chapterContent,
+        explore = {
+            filters = exploreFilters,
+            run = browseResources,
+        },
     },
     actions = {
-        list = settings,
+        items = settings,
         run = invokeSettings,
     },
-    test = test,
+    test = {
+        search = { keyword = "姐姐" },
+    },
 }

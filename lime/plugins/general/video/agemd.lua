@@ -5,14 +5,14 @@
 local BASE = "https://agedongman.net"
 local UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
 local CATEGORIES = {
-    { field = "1", label = "日漫" },
-    { field = "2", label = "国漫" },
-    { field = "3", label = "美漫" },
-    { field = "20", label = "动漫剧场" },
+    { id = "1", name = "日漫" },
+    { id = "2", name = "国漫" },
+    { id = "3", name = "美漫" },
+    { id = "20", name = "动漫剧场" },
 }
-local YEARS = { { field = "", label = "全部" } }
+local YEARS = { { id = "", name = "全部" } }
 for year = 2026, 2010, -1 do
-    YEARS[#YEARS + 1] = { field = tostring(year), label = tostring(year) }
+    YEARS[#YEARS + 1] = { id = tostring(year), name = tostring(year) }
 end
 local INFO_LABELS = { "主演", "类型", "国家/地区", "语言", "首播", "评分" }
 
@@ -134,11 +134,11 @@ local function parseVideoList(html)
                 name = name,
                 url = BASE .. "/p/" .. id .. "/",
                 cover = coverImage(card:select("img")),
-                chapterCount = tonumber(epLabel:match("(%d+)")) or nil,
-                latestChapter = epLabel ~= "" and epLabel or nil,
-                publicationStatus = publicationStatusOf(epLabel),
+                count = tonumber(epLabel:match("(%d+)")) or nil, -- 总集数
+                latest = epLabel ~= "" and epLabel or nil,
+                status = publicationStatusOf(epLabel),
                 tags = #tags > 0 and tags or nil,
-                meta = score ~= "" and { { label = "评分", field = score } } or nil,
+                meta = score ~= "" and { { name = "评分", value = score } } or nil,
             }
         end
     end
@@ -163,7 +163,7 @@ end
 local function queryValue(value, options, default)
     local candidate = trim(tostring(value or ""))
     for _, option in ipairs(options) do
-        if option.field == candidate then return candidate end
+        if option.id == candidate then return candidate end
     end
     return default
 end
@@ -185,27 +185,22 @@ local function browse(query)
     return pagedResult(getPage(url), current)
 end
 
-local function exploreSchema()
-    return {
-        paginationMode = "page",
-        filters = {
-            {
-                field = "category",
-                label = "分类",
-                type = "single",
-                default = "1",
-                options = CATEGORIES,
-            },
-            {
-                field = "year",
-                label = "年份",
-                type = "single",
-                default = "",
-                options = YEARS,
-            },
-        },
-    }
-end
+local EXPLORE_FILTERS = {
+    {
+        id = "category",
+        name = "分类",
+        type = "single",
+        default = "1",
+        options = CATEGORIES,
+    },
+    {
+        id = "year",
+        name = "年份",
+        type = "single",
+        default = "",
+        options = YEARS,
+    },
+}
 
 -- 详情页 .video_info 以「标签：值」连续排布，按下一标签位置切分字段值。
 local function infoField(text, label)
@@ -252,15 +247,15 @@ local function resourceInfo(url)
     local meta = {}
     for _, label in ipairs({ "评分", "首播", "国家/地区", "语言", "类型", "主演" }) do
         local value = infoField(infoText, label)
-        if value ~= "" then meta[#meta + 1] = { label = label, field = value } end
+        if value ~= "" then meta[#meta + 1] = { name = label, value = value } end
     end
 
-    local latestUpdateTime = nil
+    local updatedAt = nil
     local dateText = infoField(infoText, "首播")
     if dateText == "" then dateText = elementText(doc:select(".article-meta")):match("(%d%d%d%d%-%d%d%-%d%d)") or "" end
     if dateText ~= "" then
         local timestamp = lime.time.parse("YYYY-MM-dd", dateText)
-        if timestamp then latestUpdateTime = timestamp end
+        if timestamp then updatedAt = timestamp end
     end
 
     local intro = elementText(doc:select(".jianjie"))
@@ -272,7 +267,7 @@ local function resourceInfo(url)
         intro = intro ~= "" and intro or nil,
         tags = #tags > 0 and tags or nil,
         meta = #meta > 0 and meta or nil,
-        latestUpdateTime = latestUpdateTime,
+        updatedAt = updatedAt,
     }
 end
 
@@ -314,7 +309,7 @@ local function chapterList(url, options)
         if #chapters > 0 then
             local routeId = sectionSid or tostring(position)
             local label = labels[position] or ""
-            routes[#routes + 1] = { id = routeId, label = label ~= "" and label or ("线路" .. routeId) }
+            routes[#routes + 1] = { id = routeId, name = label ~= "" and label or ("线路" .. routeId) }
             routeChapters[routeId] = chapters
         end
     end
@@ -400,7 +395,7 @@ local function chapterContent(request)
                     {
                         id = "main",
                         format = format,
-                        mimeType = mimeType,
+                        mime = mimeType,
                         url = playUrl,
                         headers = pageHeaders(),
                     },
@@ -408,39 +403,6 @@ local function chapterContent(request)
             },
         },
     }
-end
-
-local function test()
-    local results, records, info, catalog, catalogUrl = {}, nil, nil, nil, nil
-    local function run(entry, fn)
-        local value = fn()
-        results[#results + 1] = { entry = entry, status = "passed", message = "可用" }
-        return value
-    end
-    records = run("search", function() local value = search({ keyword = "仙逆", page = 1 }).records; if #value == 0 then error("搜索无结果") end; return value end)
-    info = run("resourceInfo", function() return resourceInfo(records[1].url) end)
-    catalog = run("chapterList", function()
-        for index = 1, math.min(#records, 3) do
-            local ok, value = pcall(chapterList, records[index].url)
-            if ok and value.chapters and #value.chapters > 0 then
-                catalogUrl = records[index].url
-                return value
-            end
-        end
-        error("目录没有可检测的章节")
-    end)
-    run("chapterContent", function()
-        local value = chapterContent({ resource = { url = catalogUrl }, chapter = catalog.chapters[1] })
-        -- 站点线路互为独立 CDN 且集数可不一致，存在第二条线路时一并验证切换可播放。
-        if catalog.routes and #catalog.routes > 1 then
-            local second = chapterList(catalogUrl, { routeId = catalog.routes[2].id })
-            if not second.chapters or not second.chapters[1] then error("第二条线路没有可检测的章节") end
-            chapterContent({ resource = { url = catalogUrl }, chapter = second.chapters[1] })
-        end
-        return value
-    end)
-    run("explore", function() local value = browse({ filters = { category = "1", year = "" }, page = 1 }).records; if #value == 0 then error("发现列表为空") end; return value end)
-    return results
 end
 
 local function searchResources(query)
@@ -472,17 +434,23 @@ return {
         author = "ai",
         description = "AGE动漫（agedongman.net）日漫/国漫/美漫/动漫剧场视频源",
         homepage = "https://agedongman.net",
-        logo = "https://agedongman.net/template/fcdm/static/images/logo.jpg",
+        icon = "https://agedongman.net/template/fcdm/static/images/logo.jpg",
     },
     requires = { "crypto", "dom", "http", "json", "time" },
 
     capabilities = {
         search = searchResources,
-        resourceInfo = describeResource,
-        chapterList = listResourceChapters,
-        chapterContent = chapterContent,
-        explore = browseResources,
-        exploreSchema = exploreSchema,
+        resource = describeResource,
+        chapters = listResourceChapters,
+        content = chapterContent,
+        explore = {
+            pagination = "page",
+            filters = EXPLORE_FILTERS,
+            run = browseResources,
+        },
     },
-    test = test,
+    test = {
+        search = { keyword = "仙逆" },
+        explore = { filters = { category = "1", year = "" } },
+    },
 }
